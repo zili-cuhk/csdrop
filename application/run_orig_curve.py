@@ -9,7 +9,7 @@ GRID=np.linspace(0,50,201)
 def one(aid):
     rule,fam,tau=ANALYSES[aid]
     d=prepare(rule); P=csm.prep(d['Y'],status_of(d),d['Z'],d['cut'],2); cop=(fam,csm.tau2theta(fam,tau))
-    r=orig_alg.select(P,cop); row=r['sel'][0.25]; S=row['S']
+    r=orig_alg.select(P,cop); row=r['sel'][1]; S=row['S']      # EBIC with gamma_E = 1
     se,rc,g,Xp,xp=info_wald(P,cop,row['X'],row['xi'],S)
     F=csm.cif(P,Xp,xp,d['Z'],GRID).mean(1)
     terms=[(int(m),VARS[j]) for (m,j) in np.argwhere(S)]

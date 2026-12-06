@@ -2,30 +2,49 @@ function run_path_fits(task, varargin)
 %RUN_PATH_FITS Tier-2 simulation (Exp C): Algorithm 1 over a grid of Kendall's
 %tau on the saved Experiment A datasets. For every dataset and grid value it
 %records the thresholded supports and the cohort-averaged CIFs of the selected
-%refits for BIC, EBIC0.25 and EBIC0.50, together with the cohort-averaged true
+%refits for the criteria of 'gE', together with the cohort-averaged true
 %CIFs. Robust/possible supports and CIF bounds are formed afterwards for any
 %subset of the grid.
 %
 %   run_path_fits(task)
 %   run_path_fits(task, 'root', '.', 'chunk', 10, 'tauGrid', 0:0.1:0.5, 'times', [1 2 4 6])
+%   run_path_fits(task, 'exp', 'A', 'tauGrid', -0.3:0.1:0.7, 'outdir', 'path_wide', 'ise', true)
+%       (a wider grid, and subject-level CIF ISEs ise1 and ise2)
+%   run_path_fits(task, 'exp', 'P', 'sids', {'P01','P02'}, 'gE', [0.5 1], 'gammaCC', true, ...
+%       'gPgrid', [0 0.025 0.05 0.075 0.10 0.125 0.25 0.5])
+%       (selected cells only, larger EBIC model-space adjustments, wider sparsity grid)
 %
-%   TASK indexes (Exp A scenario, chunk of reps) in the order of scenarios.csv.
-%   Output: results/path/path_<sid>_<from>.csv, one row per (rep, tau, criterion).
+%   TASK indexes (scenario, chunk of reps) within the selected scenarios, in the
+%   order of scenarios.csv. With the defaults the output is that of Exp C.
+%   Output: results/<outdir>/path_<sid>_<from>.csv, one row per (rep, tau, criterion).
 
 ip = inputParser;
 addParameter(ip, 'root', '.');
 addParameter(ip, 'chunk', 10);
 addParameter(ip, 'tauGrid', 0:0.1:0.5);
 addParameter(ip, 'times', [1 2 4 6]);
+addParameter(ip, 'exp', 'A');          % experiment(s) whose datasets are used
+addParameter(ip, 'sids', {});          % optional subset of scenario ids
+addParameter(ip, 'gE', [0 0.25 0.5]);  % EBIC coefficients
+addParameter(ip, 'gammaCC', false);    % also gamma_E = 1 - 1/(2 kappa), kappa = log((K+1)p)/log n
+addParameter(ip, 'gPgrid', []);        % [] = default sparsity grid of csm_options
+addParameter(ip, 'outdir', 'path');    % results/<outdir>
+addParameter(ip, 'ise', false);        % also subject-level CIF ISEs on 'grid'
+addParameter(ip, 'grid', 0:0.1:6);     % ISE grid, as in run_prop_fits
 parse(ip, varargin{:});
 root = ip.Results.root;
 chunk = ip.Results.chunk;
 tauGrid = ip.Results.tauGrid;
 times = ip.Results.times(:)';
 nt = numel(times);
+doIse = logical(ip.Results.ise);
+grid = ip.Results.grid(:)';
 
 S = read_text_table(fullfile(root, 'scenarios.csv'));
-S = S(S.exp == "A", :);
+S = S(ismember(S.exp, string(ip.Results.exp)), :);
+if ~isempty(ip.Results.sids)
+    S = S(ismember(S.sid, string(ip.Results.sids)), :);
+end
 Rn = str2double(S.R);
 [s, from, to] = task_map(task, Rn, chunk);
 sid = S.sid(s);
@@ -34,11 +53,17 @@ p = str2double(S.p(s));
 B = sim_coefs(signal, p);
 K = 2;
 cuts = [0 1 2 Inf];
-gE = [0 0.25 0.5];
-crit = ["BIC" "EBIC0.25" "EBIC0.50"];
+gE = ip.Results.gE(:)';
+crit = string(arrayfun(@crit_name, gE, 'UniformOutput', false));
+if ip.Results.gammaCC
+    kap = log((K + 1) * p) / log(str2double(S.n(s)));
+    gE = [gE, max(0, 1 - 1 / (2 * kap))];
+    crit = [crit, "EBICcc"];                     % Chen and Chen (2008) rule
+end
 opt = csm_options('eta', 0.05, 'gE', gE);
+if ~isempty(ip.Results.gPgrid), opt.gP_grid = ip.Results.gPgrid; end
 
-outdir = fullfile(root, 'results', 'path');
+outdir = fullfile(root, 'results', ip.Results.outdir);
 if ~exist(outdir, 'dir'), mkdir(outdir); end
 
 hdr = ["sid" "rep" "tau" "criterion" "status" "sup_event1" "sup_event2" "sup_dropout" ...
@@ -46,13 +71,18 @@ hdr = ["sid" "rep" "tau" "criterion" "status" "sup_event1" "sup_event2" "sup_dro
        compose("F1_t%d", 1:nt) compose("F2_t%d", 1:nt) ...
        compose("T1_t%d", 1:nt) compose("T2_t%d", 1:nt) ...
        compose("PL1_t%d", 1:nt) compose("PU1_t%d", 1:nt) compose("PL2_t%d", 1:nt) compose("PU2_t%d", 1:nt) ...
-       "ell_full" "mle_status" "ell_refit" "xi_refit" "seconds"];
+       "ell_full" "mle_status" "ell_refit" "xi_refit"];
+if doIse, hdr = [hdr "ise1" "ise2"]; end
+hdr = [hdr "seconds"];
 rows = strings(0, numel(hdr));
 
 for r = from:to
     dat = sim_read_dataset(root, sid, r);
     [Ft1, Ft2] = sim_true_cif(dat.Z, B, times);
     T1 = mean(Ft1, 1); T2 = mean(Ft2, 1);
+    if doIse
+        [G1, G2] = sim_true_cif(dat.Z, B, grid);   % subject-level truth on the ISE grid
+    end
     % Assumption-free (Peterson-type) bounds on the cohort CIFs: every subject
     % censored before t either never fails by t (lower) or fails from cause k (upper).
     cen = @(t) mean(dat.Y <= t & (dat.status == 3 | dat.status == 0));
@@ -98,6 +128,11 @@ for r = from:to
                 row(12 : 11 + 2*nt) = [compose("%.10g", mean(F{1}, 1)) compose("%.10g", mean(F{2}, 1))];
                 row(base + 6*nt + 3) = compose("%.10g", sel.ell);
                 row(base + 6*nt + 4) = strjoin(compose("%.8g", sel.xi(:)'), ";");   % column-major (K+1) x M
+                if doIse
+                    Fg = csm_cif(res.P, sel.X, sel.xi, dat.Z, grid);
+                    row(base + 6*nt + 5) = compose("%.10g", sim_cif_ise(Fg{1}, G1, grid));
+                    row(base + 6*nt + 6) = compose("%.10g", sim_cif_ise(Fg{2}, G2, grid));
+                end
             end
             rows(end + 1, :) = row; %#ok<AGROW>
         end
@@ -113,6 +148,11 @@ function T = read_text_table(f)
 o = detectImportOptions(f, 'Delimiter', ',');
 o = setvartype(o, 'string');
 T = readtable(f, o);
+end
+
+function s = crit_name(g)
+% Same labels as run_prop_fits: BIC, EBIC0.25, EBIC0.50, EBIC1.00, ...
+if g == 0, s = 'BIC'; else, s = sprintf('EBIC%.2f', g); end
 end
 
 function [s, from, to] = task_map(task, Rn, chunk)

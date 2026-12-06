@@ -1,0 +1,15 @@
+#!/bin/bash
+# Recompute the calibrated dropout multiplier and administrative time of every distinct setting and compare them with scenarios.csv (which is not changed).
+# Part of the full rerun: submitted by "bash lsf/rerun.sh submit core", which creates
+# logs/calcheck/ and sets the dependencies. Task = LSF index + 0.
+#BSUB -J calcheck[1-1]
+#BSUB -q short
+#BSUB -W 3:00
+#BSUB -n 1
+#BSUB -M 8GB
+#BSUB -R "rusage[mem=8GB]"
+#BSUB -o logs/calcheck/%J.%I.out
+#BSUB -e logs/calcheck/%J.%I.err
+TASK=$((LSB_JOBINDEX + 0))
+. lsf/rerun/r_env.sh 4.4.3 || exit 1
+Rscript R/rerun_calcheck.R

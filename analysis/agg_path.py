@@ -1,9 +1,12 @@
 """Summaries for Exp C (tier 2) from the concatenated output of run_path_fits.m.
-Usage: python3 agg_path.py path_all.csv.gz [outdir]
-Writes support_summary.csv and cif_summary.csv and prints the main tables."""
+Usage: python3 agg_path.py path_all.csv.gz [outdir] [--crit=EBIC1.00]
+Writes support_summary.csv and cif_summary.csv and prints the main tables. The CIF
+summaries use the primary criterion (EBIC_1 by default, the tuning rule of Section 5)."""
 import sys, os, itertools, numpy as np, pandas as pd
 
-f = sys.argv[1]; outdir = sys.argv[2] if len(sys.argv) > 2 else '.'
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+CRIT = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--crit=')), 'EBIC1.00')
+f = args[0]; outdir = args[1] if len(args) > 1 else '.'
 D = pd.read_csv(f, dtype={'sup_event1': str, 'sup_event2': str, 'sup_dropout': str})
 D['tau'] = D['tau'].round(2)
 
@@ -29,7 +32,7 @@ GRIDS = {'G6 {0,...,0.5}': [0, .1, .2, .3, .4, .5], 'G3 {0,0.2,0.5}': [0, .2, .5
          'G3off {0.1,0.3,0.5}': [.1, .3, .5], 'G3low {0,0.1,0.3}': [0, .1, .3]}
 nt = len([c for c in D.columns if c.startswith('F1_t')])
 supp_rows, cif_rows = [], []
-for crit in ('EBIC0.25', 'BIC', 'EBIC0.50'):
+for crit in (CRIT,) + tuple(c for c in ('EBIC1.00', 'EBIC0.50', 'EBIC0.25', 'BIC') if c != CRIT):
     d = D[D.criterion == crit]
     for sid, g in d.groupby('sid'):
         sc = SC[SC.sid == sid].iloc[0]; p = int(sc.p); S0 = coefs(sc.signal, p)
@@ -86,7 +89,7 @@ for crit in ('EBIC0.25', 'BIC', 'EBIC0.50'):
                                   P_exact=np.mean([(s == S0).all() for s in SP]),
                                   FP=np.mean([(s & ~S0).sum() for s in SP]), FN=np.mean([(~s & S0).sum() for s in SP]),
                                   Pcorr_dropout=np.mean([(s[2] == S0[2]).all() for s in SP])))
-            if crit != 'EBIC0.25': continue
+            if crit != CRIT: continue
             Lh, Uh, Tt = np.array(Lh), np.array(Uh), np.array(Tt)
             sL, sU = Lh.std(0, ddof=1), Uh.std(0, ddof=1)
             from scipy.stats import norm
@@ -108,8 +111,8 @@ SS = pd.DataFrame(supp_rows); CC = pd.DataFrame(cif_rows)
 os.makedirs(outdir, exist_ok=True)
 SS.to_csv(os.path.join(outdir, 'support_summary.csv'), index=False); CC.to_csv(os.path.join(outdir, 'cif_summary.csv'), index=False)
 pd.set_option('display.width', 200); pd.set_option('display.max_rows', 400)
-e = SS[SS.criterion == 'EBIC0.25']
+e = SS[SS.criterion == CRIT]
 piv = e.pivot_table(index=['n', 'p', 'signal', 'tau0'], columns='method', values='P_exact')
 keep = [c for c in piv.columns if c.startswith('robust') or c in ('single tau=0', 'single tau=0.2', 'single tau=0.5', 'profile tau-hat')]
-print('P(exact joint support), EBIC0.25\n', piv[keep].round(3))
-print('\nCIF coverage (EBIC0.25), averaged over scenarios\n', CC.groupby(['grid', 'cause'])[[c for c in ('cover_bounds', 'cover_IM_mcSE', 'width', 'width_IM', 'width_peterson', 'cover_peterson') if c in CC.columns]].mean().round(3))
+print(f'P(exact joint support), {CRIT}\n', piv[keep].round(3))
+print(f'\nCIF coverage ({CRIT}), averaged over scenarios\n', CC.groupby(['grid', 'cause'])[[c for c in ('cover_bounds', 'cover_IM_mcSE', 'width', 'width_IM', 'width_peterson', 'cover_peterson') if c in CC.columns]].mean().round(3))

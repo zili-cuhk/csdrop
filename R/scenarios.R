@@ -1,4 +1,4 @@
-## scenarios.R -- scenario table for Experiments A and B.
+## scenarios.R -- scenario table of the simulation studies (scenarios.csv).
 
 build_scenarios <- function(R = 500) {
   ## Exp A: the primary grid, ordered as the paper's tables (n, p, signal, tau)
@@ -67,10 +67,45 @@ build_scenarios <- function(R = 500) {
   P$mC <- FROZEN$mC[key]; P$a <- FROZEN$a[key]
   P$f2 <- 1; P$baseline <- "pc"; P$admin <- "fixed"; P$target_C <- 0.20; P$target_A <- 0.15
   S <- rbind(S, P)
+  ## Support leakage at larger sample sizes: n in {2000, 4000, 8000}, both signals and
+  ## tau0 in {0.2, 0.5}, with p = 10 (sids L01-L12) and p = 100 (sids M01-M12).
+  ## Appended last, so the sids and seeds of all earlier rows are unchanged.
+  L <- expand.grid(tau = c(0.2, 0.5), signal = c("moderate", "strong"),
+                   n = c(2000, 4000, 8000), p = c(10, 100), stringsAsFactors = FALSE)
+  L <- data.frame(exp = ifelse(L$p == 10, "L", "M"), n = L$n, p = L$p, signal = L$signal,
+                  family = "frank", tau = L$tau, delta = 0, stringsAsFactors = FALSE)
+  key <- match(paste(L$signal, L$tau), paste(FROZEN$signal, FROZEN$tau))
+  L$mC <- FROZEN$mC[key]; L$a <- FROZEN$a[key]
+  L$f2 <- 1; L$baseline <- "pc"; L$admin <- "fixed"; L$target_C <- 0.20; L$target_A <- 0.15
+  S <- rbind(S, L)
+  ## Heavy dropout (35%, as in S02) at larger sample sizes: sids N01-N03 with
+  ## n in {1000, 2000, 4000}, moderate signals, p = 10 and tau0 = 0.5. The dropout
+  ## multiplier and administrative time are those of S02 (R/append_cells.R copies
+  ## them, since the calibration does not depend on n or p).
+  HD <- data.frame(exp = "N", n = c(1000, 2000, 4000), p = 10, signal = "moderate",
+                   family = "frank", tau = 0.5, delta = 0, mC = NA_real_, a = NA_real_,
+                   f2 = 1, baseline = "pc", admin = "fixed", target_C = 0.35, target_A = 0.15,
+                   stringsAsFactors = FALSE)
+  S <- rbind(S, HD)
+  ## Violation of J indep C | (T, Z) at the reference association: sids V01-V02 with
+  ## delta in {0.5, 1}, n = 600, p = 10, moderate signals and Frank tau0 = 0.5 (the
+  ## delta cells of Exp B, B03 and B04, use tau0 = 0.2). Calibrated by
+  ## R/append_cells.R, which calls calibrate_cell() of R/calibrate.R.
+  V <- data.frame(exp = "V", n = 600, p = 10, signal = "moderate", family = "frank",
+                  tau = 0.5, delta = c(0.5, 1), mC = NA_real_, a = NA_real_,
+                  f2 = 1, baseline = "pc", admin = "fixed", target_C = 0.20, target_A = 0.15,
+                  stringsAsFactors = FALSE)
+  S <- rbind(S, V)
 
   S$sid <- sprintf("%s%02d", S$exp, ave(seq_len(nrow(S)), S$exp, FUN = seq_along))
   S$R <- R
   S$base_seed <- 20261010 + 100000 * seq_len(nrow(S))
+  ## The paper reports n in {400, 600}. The cells with larger n built above (A25-A36, H01,
+  ## P25-P36, L01-L12, M01-M12 and N01-N03) belong to earlier designs. They are dropped
+  ## after the sids and seeds are set, so every reported cell keeps the sid and the seed of
+  ## the runs of the paper.
+  S <- S[S$n <= 600, , drop = FALSE]
+  rownames(S) <- NULL
   S[, c("sid", "exp", "n", "p", "signal", "family", "tau", "delta",
         "mC", "a", "R", "base_seed", "f2", "baseline", "admin", "target_C", "target_A")]
 }

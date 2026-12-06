@@ -1,0 +1,19 @@
+#!/bin/bash
+# TCGA-LUAD (Section 6), summary of the bootstrap: selection frequencies, robust and possible
+# supports, CIF bounds, Imbens-Manski and envelope intervals, and the bounds of Peterson (1976)
+# (application/boot_an.py, outputs in application/out/). Submit after tcga_full.lsf and
+# tcga_boot_py.lsf, for example
+#   bsub -w "done(tcgafull) && done(tcgabootpy)" < lsf/tcga_an.lsf
+#BSUB -J tcgaan
+#BSUB -q medium
+#BSUB -W 4:00
+#BSUB -n 1
+#BSUB -M 8GB
+#BSUB -R "rusage[mem=8GB]"
+#BSUB -o logs/tcgaan.%J.out
+#BSUB -e logs/tcgaan.%J.err
+module load python/3.11.3
+source "$HOME/venvs/csdrop_py/bin/activate" || exit 1
+cd application || exit 1
+python3 boot_an.py || exit 1
+echo "tcgaan finished"

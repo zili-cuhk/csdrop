@@ -1,0 +1,23 @@
+#!/bin/bash
+# Experiment C, Algorithm 1 over tau in {0, 0.1, ..., 0.5} on A01-A24: tasks 601-1200.
+# Part of the full rerun: submitted by "bash lsf/rerun.sh submit core", which creates
+# logs/path2/ and sets the dependencies. Task = LSF index + 600.
+#BSUB -J path2[1-600]
+#BSUB -q short
+#BSUB -W 3:00
+#BSUB -n 1
+#BSUB -M 8GB
+#BSUB -R "rusage[mem=8GB]"
+#BSUB -o logs/path2/%J.%I.out
+#BSUB -e logs/path2/%J.%I.err
+TASK=$((LSB_JOBINDEX + 600))
+module load matlab/R2025b
+MARK=logs/path2/done.$TASK
+rm -f "$MARK"
+matlab -nodisplay -nosplash -singleCompThread -batch "addpath(genpath('matlab')); run_path_fits($TASK, 'exp', 'A', 'gE', [0 0.25 0.5 1], 'gPgrid', [0 0.025 0.05 0.075 0.10 0.125 0.25 0.5], 'chunk', 10); fclose(fopen('$MARK','w'));" &
+PID=$!
+while kill -0 $PID 2>/dev/null; do
+  if [ -f "$MARK" ]; then sleep 30; kill -9 $PID 2>/dev/null; break; fi
+  sleep 20
+done
+if [ -f "$MARK" ]; then rm -f "$MARK"; echo "task $TASK finished"; else echo "task $TASK failed"; exit 1; fi

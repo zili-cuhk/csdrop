@@ -1,5 +1,5 @@
 """Selection, estimation and prediction summaries for the larger-dimension cells
-P01-P36 (n in {400, 600, 1000}, p in {100, 200}, moderate and strong signal,
+P01-P24 (n in {400, 600}, p in {100, 200}, moderate and strong signal,
 tau0 in {0, 0.2, 0.5}).
 
 Usage:  python3 analysis/agg_largep.py [root] [outdir]
@@ -7,9 +7,9 @@ Usage:  python3 analysis/agg_largep.py [root] [outdir]
         outdir default results/summary/largep
 
 Methods
-  copHCR  proposed method at the true tau, EBIC_0.25 support, refitted (PROP in
+  copCR  proposed method at the true tau, EBIC_1 support, refitted (PROP in
           results/liu; CIF error from PROP_TRUE in results/prop)
-  HDCR    proposed method under working independence, tau = 0 (WI in results/liu;
+  CR-GSELO    proposed method under working independence, tau = 0 (WI in results/liu;
           CIF error from PROP_T00 in results/prop)
   Lasso   cause-specific Cox lasso with BIC refits, independent censoring
           (CS_LASSO, criterion bic, results/comp)
@@ -22,8 +22,8 @@ Selection metrics for the joint model (sums over the three margins)
   Size   average number of selected covariates
   MSE    sum over margins of (b - b0)' Sigma (b - b0), Sigma_jk = 0.3^|j-k|
 CIF error: integrated squared error over t in [0, 6] for each cause, mean over
-replications (copHCR, HDCR, Lasso).
-Estimation: Bias, SE, ASE and CP of the active coefficients for copHCR, HDCR and
+replications (copCR, CR-GSELO, Lasso).
+Estimation: Bias, SE, ASE and CP of the active coefficients for copCR, CR-GSELO and
 Oracle, conditional on selection, as in agg_liu.py.
 
 Outputs: largep_selection.csv, largep_cif.csv, largep_estimation.csv,
@@ -37,23 +37,23 @@ root = sys.argv[1] if len(sys.argv) > 1 else '.'
 out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, 'results', 'summary', 'largep')
 os.makedirs(out, exist_ok=True)
 MARG = ['event1', 'event2', 'dropout']
-METHODS = ['copHCR', 'HDCR', 'Lasso', 'Oracle']
-FITMAP = {'PROP': 'copHCR', 'WI': 'HDCR', 'ORACLE': 'Oracle'}
-CIFMAP = {'PROP_TRUE': 'copHCR', 'PROP_T00': 'HDCR', 'CS_LASSO': 'Lasso'}
-CIFCRIT = {'PROP_TRUE': 'EBIC0.25', 'PROP_T00': 'EBIC0.25', 'CS_LASSO': 'bic'}
+METHODS = ['copCR', 'CR-GSELO', 'Lasso', 'Oracle']
+FITMAP = {'PROP': 'copCR', 'WI': 'CR-GSELO', 'ORACLE': 'Oracle'}
+CIFMAP = {'PROP_TRUE': 'copCR', 'PROP_T00': 'CR-GSELO', 'CS_LASSO': 'Lasso'}
+CIFCRIT = {'PROP_TRUE': 'EBIC1.00', 'PROP_T00': 'EBIC1.00', 'CS_LASSO': 'bic'}
 NS, PS, TAUS = (400, 600, 1000), (100, 200), (0.0, 0.2, 0.5)
 
 
 def coefs(signal, p):
     B = np.zeros((3, p))
     if signal == 'moderate':
-        B[0, [0, 1, 4]] = [0.50, -0.40, 0.30]
-        B[1, [0, 2, 5]] = [-0.35, 0.45, -0.30]
-        B[2, [1, 3, 6]] = [0.40, -0.35, 0.30]
+        B[0, [0, 1, 4]] = [0.50, -0.50, 0.40]
+        B[1, [0, 2, 5]] = [-0.50, 0.50, -0.40]
+        B[2, [1, 3, 6]] = [0.50, -0.50, 0.40]
     else:
-        B[0, [0, 1, 4]] = [0.70, -0.70, 0.60]
-        B[1, [0, 2, 5]] = [-0.70, 0.70, -0.60]
-        B[2, [1, 3, 6]] = [0.70, -0.70, 0.60]
+        B[0, [0, 1, 4]] = [1.00, -1.00, 0.80]
+        B[1, [0, 2, 5]] = [-1.00, 1.00, -0.80]
+        B[2, [1, 3, 6]] = [1.00, -1.00, 0.80]
     return B
 
 
@@ -203,7 +203,7 @@ for sg in ('moderate', 'strong'):
               os.path.join(out, f'tab_largep_sel_{sg}.tex'), METHODS)
     if len(CIF):
         table(CIF, sg, ['ISE1', 'ISE2'], [f4, f4],
-              os.path.join(out, f'tab_largep_cif_{sg}.tex'), ['copHCR', 'HDCR', 'Lasso'])
+              os.path.join(out, f'tab_largep_cif_{sg}.tex'), ['copCR', 'CR-GSELO', 'Lasso'])
 
 pd.set_option('display.width', 220)
 if len(SEL):

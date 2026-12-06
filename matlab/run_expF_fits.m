@@ -25,14 +25,14 @@ function run_expF_fits(task, varargin)
 %   Experiment G (near ties, Theorem 4(v)):
 %     run_expF_fits(task, 'tag', 'expG', 'tauGrid', [0.4 0.45 0.5], 'taus', 0.5)
 %   Experiment H (grid refinement, Theorem 5):
-%     run_expF_fits(task, 'tag', 'expH', 'B', 0, 'tauGrid', 0:0.025:0.5, 'n', [600 1000])
+%     run_expF_fits(task, 'tag', 'expH', 'B', 0, 'tauGrid', 0:0.025:0.5)
 ip = inputParser;
 addParameter(ip, 'root', '.');
 addParameter(ip, 'B', 100);
 addParameter(ip, 'tauGrid', [0 0.25 0.5]);
 addParameter(ip, 'times', [1 2 4 6]);
 addParameter(ip, 'reps', 200);
-addParameter(ip, 'gE', 0.25);
+addParameter(ip, 'gE', 1);
 addParameter(ip, 'tag', 'expF');
 addParameter(ip, 'n', 600);
 addParameter(ip, 'taus', [0.2 0.5]);
@@ -50,7 +50,8 @@ s = ceil(task / R); rep = task - (s - 1) * R;
 sid = S.sid(s); signal = S.signal(s); p = str2double(S.p(s));
 Btrue = sim_coefs(signal, p);
 K = 2; cuts = [0 1 2 Inf];
-opt = csm_options('eta', 0.05, 'gE', [0 0.25 0.5]);
+opt = csm_options('eta', 0.05, 'gE', [0 0.25 0.5 1]);
+opt.gP_grid = [0 0.025 0.05 0.075 0.10 0.125 0.25 0.5];   % sparsity grid extended to gamma_P = 0.5
 outdir = fullfile(root, 'results', tag);
 if ~exist(outdir, 'dir'), mkdir(outdir); end
 

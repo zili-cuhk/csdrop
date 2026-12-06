@@ -1,22 +1,23 @@
 ## calibrate.R -- calibrate (mC, a) for the Exp B and Study 2 cells and write scenarios.csv.
 ## Targets: target_C dropout and target_A administrative censoring (20% and 15% by default).
-## Python-port reference values for Study 2 (expect about +/- 1% in mC):
-##   S01 dropout 10%  mC=0.497 a=11.48   S02 dropout 35%  mC=1.798 a=7.75
-##   S03 stagger 15%  mC=0.922 a=13.77   S04 stagger 30%  mC=1.217 a=7.52
-##   S05 tau=-0.3     mC=0.429 a=7.66    S06 f2=0.2 (rare event 2, ~10%)
-##   S07 Weibull      mC=1.386 a=5.18
+## Values for Study 2 from calibrate_cell() below (seed 2026, n = 200000), for the
+## moderate coefficients of December 2026:
+##   S01 dropout 10%  mC=0.422 a=11.06   S02 dropout 35%  mC=1.818 a=7.19
+##   S03 stagger 15%  mC=0.852 a=13.06   S04 stagger 30%  mC=1.160 a=6.94
+##   S05 tau=-0.3     mC=0.418 a=7.35    S06 f2=0.2 (rare event 2, ~11%) mC=0.422 a=17.25
+##   S07 Weibull      mC=1.245 a=5.01
 ## Usage: Rscript R/calibrate.R
 ##
-## Reference values from the Python port (different RNG, so expect agreement
-## to roughly +/- 1% in mC and +/- 0.1 in a):
-##   moderate clayton 0.5          mC=0.8768 a=10.619
-##   moderate gumbel  0.5          mC=0.9894 a=9.587
-##   moderate frank   0.2 delta=.5 mC=0.5211 a=9.259
-##   moderate frank   0.2 delta=1  mC=0.3791 a=9.291
-##   strong   clayton 0.5          mC=0.7428 a=8.569
-##   strong   gumbel  0.5          mC=0.8265 a=8.045
-##   strong   frank   0.2 delta=.5 mC=0.4782 a=7.729
-##   strong   frank   0.2 delta=1  mC=0.3537 a=7.754
+## Values for Exp B from calibrate_cell() (seed 2026, n = 200000), for the coefficients of
+## December 2026 (magnitudes 0.5, 0.5, 0.4 for moderate and 1.0, 1.0, 0.8 for strong signals):
+##   moderate clayton 0.5          mC=0.8026 a=9.981
+##   moderate gumbel  0.5          mC=0.9069 a=9.085
+##   moderate frank   0.2 delta=.5 mC=0.4903 a=8.811
+##   moderate frank   0.2 delta=1  mC=0.3598 a=8.835
+##   strong   clayton 0.5          mC=0.6530 a=7.128
+##   strong   gumbel  0.5          mC=0.7230 a=6.767
+##   strong   frank   0.2 delta=.5 mC=0.4400 a=6.517
+##   strong   frank   0.2 delta=1  mC=0.3302 a=6.542
 
 source("R/dgp.R")
 source("R/scenarios.R")

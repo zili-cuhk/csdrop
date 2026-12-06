@@ -234,8 +234,8 @@ def fit(P, cop, X0, xi0, pen, mask=None, opt=OPT, unpen=False):
     return dict(status=status, X=X, xi=xi, Q=Q, ell=ell, iters=it)
 
 # ---------------------------------------------------------------- Algorithm 1
-def gselo_select(Y, status, Z, cuts, K, fam, tau, gP_grid=(0, .025, .05, .075, .10, .125),
-                 V=(50, 200, 800), eta=0.05, gE=(0, .25, .5), ridge_lam=1.0, opt=OPT, direct_seeds=False):
+def gselo_select(Y, status, Z, cuts, K, fam, tau, gP_grid=(0, .025, .05, .075, .10, .125, .25, .5),
+                 V=(50, 200, 800), eta=0.05, gE=(0, .25, .5, 1), ridge_lam=1.0, opt=OPT, direct_seeds=False):
     P = prep(Y, status, Z, cuts, K)
     if not estimable(P):
         return dict(status='nonestimable')

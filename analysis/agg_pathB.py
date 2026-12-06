@@ -1,10 +1,15 @@
-"""Exp C-B summaries. Usage: python3 agg_pathB.py pathB_all.csv.gz [outdir]"""
-import sys, os, numpy as np, pandas as pd
+"""Exp C-B summaries. Usage: python3 agg_pathB.py pathB_all.csv.gz [outdir] [pathB_targets.json] [--crit=EBIC1.00]
+The default criterion EBIC_1 is the tuning rule of Section 5. With the robust targets of
+pseudotrue/pathB_targets.py, the robust supports are also compared with their targets (P_eq_target)."""
+import sys, os, json, numpy as np, pandas as pd
 from scipy.stats import norm
 from scipy.optimize import brentq
-f = sys.argv[1]; outdir = sys.argv[2] if len(sys.argv) > 2 else '.'
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+CRIT = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--crit=')), 'EBIC1.00')
+f = args[0]; outdir = args[1] if len(args) > 1 else '.'
+TG = json.load(open(args[2])) if len(args) > 2 else None
 D = pd.read_csv(f, dtype={'sup_event1': str, 'sup_event2': str, 'sup_dropout': str})
-D = D[D.criterion == 'EBIC0.25'].copy(); D['tau'] = D.tau.round(1)
+D = D[D.criterion == CRIT].copy(); D['tau'] = D.tau.round(1)
 truth = {1: ('clayton', 0.5, 0.0), 2: ('gumbel', 0.5, 0.0), 3: ('frank', 0.2, 0.5), 4: ('frank', 0.2, 1.0)}
 SC = {f'B0{i}': dict(signal=('moderate' if i <= 4 else 'strong'), fam=truth[(i - 1) % 4 + 1][0], tau0=truth[(i - 1) % 4 + 1][1],
                      delta=truth[(i - 1) % 4 + 1][2]) for i in range(1, 9)}
@@ -48,9 +53,13 @@ for sid, g in D.groupby('sid'):
         Ff = np.array([F(k) for k in keys_frank]); Fa = np.array([F(k) for k in keys_all])
         Lf.append(Ff.min(0)); Uf.append(Ff.max(0)); La.append(Fa.min(0)); Ua.append(Fa.max(0))
         Tt.append(np.array([[b[keys_all[0]][f'T{c}_t{j}'] for j in range(1, nt + 1)] for c in (1, 2)]))
+    tgt = {}
+    if TG is not None and sid in TG:
+        tgt = {'robust Frank [0,0.5]': np.array(TG[sid]['rob_frank'], bool), 'robust families x [0,0.5]': np.array(TG[sid]['rob_all'], bool)}
     for name, L in methods.items():
         A = np.array(L)
         rows.append(dict(sid=sid, **sc, method=name, reps=len(A), P_exact=np.mean([(s == S0).all() for s in A]),
+                         P_eq_target=(np.mean([(s == tgt[name]).all() for s in A]) if name in tgt else np.nan),
                          FP=np.mean([(s & ~S0).sum() for s in A]), FN=np.mean([(~s & S0).sum() for s in A]),
                          Pcorr_E1=np.mean([(s[0] == S0[0]).all() for s in A]), Pcorr_E2=np.mean([(s[1] == S0[1]).all() for s in A]),
                          Pcorr_D=np.mean([(s[2] == S0[2]).all() for s in A])))

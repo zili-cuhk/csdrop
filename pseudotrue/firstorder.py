@@ -1,4 +1,5 @@
-"""Check of the leakage formula d psi*/d theta = I^{-1} E[s_psi s_theta] at theta0 (Frank).
+"""Check of the leakage formula d psi*/d theta = -I^{-1} E[s_psi s_theta] at theta0 (Frank), equation (S.proj) of
+the Supplementary Material.
 Compares (a) OPG projection, (b) Hessian implicit-function slope, (c) finite-difference slope of refits."""
 import numpy as np, sys, json
 from dgp import *
@@ -43,7 +44,7 @@ S = scores_i(X0, xi0, th0)
 print('max |mean score| at fitted point:', np.abs(S.sum(0)).max())
 h = 1e-4
 st_ = (ell_i(X0, xi0, th0 + h) - ell_i(X0, xi0, th0 - h)) / (2 * h)
-Pi_opg = np.linalg.solve(S.T @ S, S.T @ st_)
+Pi_opg = -np.linalg.solve(S.T @ S, S.T @ st_)      # -I^{-1} E(s_psi s_theta), with I estimated by the OPG
 # Hessian slope: -H_pp^{-1} H_ptheta
 k = S.shape[1]; vec = np.concatenate([X0.ravel(), xi0.ravel()])
 def unpack(v): return v[:3 * p].reshape(3, p), v[3 * p:].reshape(3, M)

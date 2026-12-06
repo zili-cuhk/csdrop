@@ -15,14 +15,16 @@ KAP <- 1.5
 W1  <- 0.21 / 2^1.5
 W2  <- 0.165 / 2^1.5
 
-## Frozen calibration constants for the Frank cells (Supplement S4)
+## Frozen calibration constants for the Frank cells (Supplement S4), computed with
+## calibrate_cell() of R/calibrate.R (seed 2026, n = 200000) for the coefficients of
+## December 2026 (magnitudes 0.5, 0.5, 0.4 for moderate and 1.0, 1.0, 0.8 for strong signals).
 FROZEN <- data.frame(
   signal = rep(c("moderate", "strong"), each = 3),
   tau    = rep(c(0, 0.2, 0.5), 2),
-  mC     = c(0.550843413027010, 0.679796401819543, 0.919451899640470,
-             0.521141378895718, 0.612753275222009, 0.770079873784685),
-  a      = c(8.76565595085491, 9.39301248954755, 10.10206933249560,
-             7.36516463793110, 7.84234197037593, 8.39305286737204),
+  mC     = c(0.536674383658987, 0.648338294786634, 0.849027852594702,
+             0.504314459436545, 0.572288808934473, 0.682657648747512),
+  a      = c(8.21383671869319, 8.79621725562988, 9.46286464012602,
+             6.15679100520958, 6.52966566561890, 6.99162543538960),
   stringsAsFactors = FALSE
 )
 
@@ -31,13 +33,13 @@ coefs <- function(signal, p) {
   if (p < 7) stop("p must be at least 7")
   B <- matrix(0, 3, p, dimnames = list(c("event1", "event2", "dropout"), NULL))
   if (signal == "moderate") {
-    B[1, c(1, 2, 5)] <- c(0.50, -0.40, 0.30)
-    B[2, c(1, 3, 6)] <- c(-0.35, 0.45, -0.30)
-    B[3, c(2, 4, 7)] <- c(0.40, -0.35, 0.30)
+    B[1, c(1, 2, 5)] <- c(0.50, -0.50, 0.40)
+    B[2, c(1, 3, 6)] <- c(-0.50, 0.50, -0.40)
+    B[3, c(2, 4, 7)] <- c(0.50, -0.50, 0.40)
   } else if (signal == "strong") {
-    B[1, c(1, 2, 5)] <- c(0.70, -0.70, 0.60)
-    B[2, c(1, 3, 6)] <- c(-0.70, 0.70, -0.60)
-    B[3, c(2, 4, 7)] <- c(0.70, -0.70, 0.60)
+    B[1, c(1, 2, 5)] <- c(1.00, -1.00, 0.80)
+    B[2, c(1, 3, 6)] <- c(-1.00, 1.00, -0.80)
+    B[3, c(2, 4, 7)] <- c(1.00, -1.00, 0.80)
   } else {
     stop("unknown signal: ", signal)
   }

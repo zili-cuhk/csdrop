@@ -13,9 +13,9 @@ B = sim_coefs(signal, p);
 B(3, 3) = cDrop;
 A1 = [0.120 0.090 0.070]; A2 = [0.090 0.075 0.060]; AC0 = [0.055 0.075 0.100];
 if strcmp(signal, 'strong')
-    mC = 0.770079873784685; a = 8.39305286737204;   % frozen constants, strong / tau = 0.5
+    mC = 0.682657648747512; a = 6.99162543538960;   % frozen constants, strong / tau = 0.5
 else
-    mC = 0.919451899640470; a = 10.10206933249560;  % frozen constants, moderate / tau = 0.5
+    mC = 0.849027852594702; a = 9.46286464012602;   % frozen constants, moderate / tau = 0.5
 end
 e1 = exp(Z * B(1, :)'); e2 = exp(Z * B(2, :)'); eC = exp(Z * B(3, :)');
 th = csm_tau2theta('frank', 0.5);

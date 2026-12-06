@@ -12,15 +12,25 @@ ok = [r for r in recs if all(r['fits'].get(t) for t in grid)]
 nb, nok = len(recs), len(ok)
 S = np.array([[r['fits'][t]['S'] for t in grid] for r in ok])        # b x g x 3 x 6
 F = np.array([[r['fits'][t]['F'] for t in grid] for r in ok])        # b x g x 2 x 3
-full_S = np.zeros((3, 6), int); full_S[0, 2] = 1; full_S[1, 3] = 1
-Lf = np.array([[0.1502, 0.2856, 0.3878], [0.0793, 0.1291, 0.1660]])
-Uf = np.array([[0.1674, 0.3098, 0.4142], [0.0858, 0.1378, 0.1755]])
+# full-data supports and CIFs of the Frank grid (analyses 1-4) and of the Clayton and Gumbel-Hougaard
+# analyses (7-10), from run_orig.py, with EBIC_1 (the tuning rule of Section 5)
+ORIG = json.load(open(os.path.join(_H, 'out', 'orig_all.json')))
+VARS = ['age_per_10_years', 'male', 'stage_II', 'stage_III_IV', 'node_positive', 'T3_T4']
+def full_fit(aid):
+    s = ORIG[str(aid)]['sel']['1']; S0 = np.zeros((3, 6), int)
+    for t in s['terms']: S0[t['margin'], VARS.index(t['var'])] = 1
+    return S0, np.array(s['cif'])
+S_full = np.array([full_fit(a)[0] for a in (1, 2, 3, 4)])            # g x 3 x 6
+full_F = np.array([full_fit(a)[1] for a in (1, 2, 3, 4)])            # g x 2 x 3
+fam_F = np.array([full_fit(a)[1] for a in (1, 2, 3, 4, 7, 8, 9, 10)])
+Lf, Uf = full_F.min(0), full_F.max(0)
+rob_full, pos_full = S_full.min(0), S_full.max(0)
 freq = S.mean(0)                       # g x 3 x 6
 rob = S.min(1); pos = S.max(1)         # b x 3 x 6
 frob, fpos = rob.mean(0), pos.mean(0)
-eq_rob = np.mean([(rob[b] == full_S).all() for b in range(nok)])
-eq_pos = np.mean([(pos[b] == full_S).all() for b in range(nok)])
-eq_g = [np.mean([(S[b, g] == full_S).all() for b in range(nok)]) for g in range(4)]
+eq_rob = np.mean([(rob[b] == rob_full).all() for b in range(nok)])
+eq_pos = np.mean([(pos[b] == pos_full).all() for b in range(nok)])
+eq_g = [np.mean([(S[b, g] == S_full[g]).all() for b in range(nok)]) for g in range(4)]
 Lb, Ub = F.min(1), F.max(1)            # b x 2 x 3
 argmin = F.argmin(1); argmax = F.argmax(1)
 sL, sU = Lb.std(0, ddof=1), Ub.std(0, ddof=1)
@@ -30,10 +40,6 @@ def cn(width, s):
     f = lambda c: norm.cdf(c + width / s) - norm.cdf(-c) - 0.95
     return brentq(f, 0, 5)
 
-full_F = np.array([[[0.1502, 0.2856, 0.3878], [0.0793, 0.1291, 0.1660]],
-                   [[0.1543, 0.2935, 0.3973], [0.0808, 0.1319, 0.1694]],
-                   [[0.1584, 0.2995, 0.4040], [0.0824, 0.1342, 0.1719]],
-                   [[0.1674, 0.3098, 0.4142], [0.0858, 0.1378, 0.1755]]])
 def iqr_se(A, axis=0):
     # normalized interquartile range of the bootstrap replicates (Web Appendix S10)
     q75, q25 = np.quantile(A, [0.75, 0.25], axis=axis)
@@ -79,8 +85,7 @@ open(os.path.join(_H, 'out', 'tab_app_freq.tex'), 'w').write('\n'.join(rows) + '
 causes = ['Recorded PFS event', 'Death without earlier PFS']
 pet = {(0, 0): (0.162, 0.231), (0, 1): (0.312, 0.582), (0, 2): (0.356, 0.688),
        (1, 0): (0.076, 0.145), (1, 1): (0.109, 0.379), (1, 2): (0.125, 0.457)}
-fam = {(0, 0): (0.150, 0.170), (0, 1): (0.286, 0.310), (0, 2): (0.388, 0.414),
-       (1, 0): (0.079, 0.087), (1, 1): (0.129, 0.138), (1, 2): (0.166, 0.176)}
+fam = {(k, t): (fam_F[:, k, t].min(), fam_F[:, k, t].max()) for k in range(2) for t in range(3)}   # three copula families
 rows = []
 for k in range(2):
     for t, mo in enumerate([12, 24, 36]):

@@ -12,7 +12,7 @@ Inputs
                        weak dropout effect 0.15 for Z3, tau0 = 0.5, grid {-0.3, ..., 0.5})
   expD_targets.json    pseudo-true targets of pseudotrue/expD_targets.py (for Btrue)
 For each cell and association grid the summary gives, over replications with
-admissible fits at every grid value (criterion EBIC_0.25),
+admissible fits at every grid value (criterion EBIC_1, the tuning rule of Section 5),
   P_rob_in_S0    P(robust support is a subset of S0_eta)
   P_S0_in_pos    P(S0_eta is a subset of the possible support)
   P_both         both inclusions
@@ -27,7 +27,7 @@ args = sys.argv[1:]
 fC = args[0]
 fE, fT = (args[1], args[2]) if len(args) >= 3 and args[1].endswith('.gz') else (None, None)
 outdir = args[3] if fE and len(args) > 3 else (args[1] if not fE and len(args) > 1 else '.')
-CRIT = 'EBIC0.25'
+CRIT = 'EBIC1.00'
 
 
 def supmat(r, p):

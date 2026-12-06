@@ -13,3 +13,8 @@ __pycache__/
 *.pyc
 .DS_Store
 *.asv
+
+# full rerun (lsf/rerun.sh)
+/smoke/
+/smoke_leak/
+/rerun_*.tgz

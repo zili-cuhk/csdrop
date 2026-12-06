@@ -11,7 +11,8 @@ def crude_init(P):
     xi=np.zeros((P['K']+1,P['M'])); expo=P['E'].sum(0)
     for d in range(P['K']+1): xi[d]=np.log(np.maximum(P['Dm'][d]/np.maximum(expo,1e-12),1e-3))
     return xi
-def select(P, cop, gP_grid=(0,.025,.05,.075,.10,.125), V=(50,200,800), eta=0.05, gE=(0,.25,.5), opt=OPT, fixed=None):
+def select(P, cop, gP_grid=(0,.025,.05,.075,.10,.125,.25,.5), V=(50,200,800), eta=0.05, gE=(0,.25,.5,1), opt=OPT, fixed=None):
+    # gP_grid and gE: the tuning rule of Section 5 (sparsity grid extended to 0.5, EBIC with gamma_E = 1 reported)
     D1,p=P['K']+1,P['p']; Z0=np.zeros((D1,p)); nop=dict(kind='none')
     mle=csm.fit(P,cop,Z0,csm.breslow_init(P,Z0),nop,opt=opt,unpen=True)
     if mle['status']!='ok': return dict(status='initializer_failed')

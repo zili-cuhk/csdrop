@@ -32,8 +32,9 @@ report("inverse cumulative hazard", max(abs(inv_cumhaz(h, R3) - tt)) < 1e-12)
 
 ## 4. Outcome rates with the frozen constants (1e6 draws per cell) fall in
 ##    the ranges reported in Supplement S4, widened by 0.002 for MC error.
-paper <- rbind(event1 = c(0.3492, 0.3573), event2 = c(0.2952, 0.3031),
-               dropout = c(0.1993, 0.2001), admin = c(0.1478, 0.1482))
+##    The ranges are those of the coefficients of December 2026.
+paper <- rbind(event1 = c(0.3447, 0.3523), event2 = c(0.2977, 0.3060),
+               dropout = c(0.1987, 0.1999), admin = c(0.1494, 0.1517))
 rates <- matrix(NA, nrow(FROZEN), 4, dimnames = list(NULL, rownames(paper)))
 for (i in seq_len(nrow(FROZEN))) {
   set.seed(100 + i)

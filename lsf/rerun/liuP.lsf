@@ -1,0 +1,23 @@
+#!/bin/bash
+# Refits with Wald standard errors (PROP, WI, ORACLE) on P01-P24: 24 cells x 2 chunks of 250 reps.
+# Part of the full rerun: submitted by "bash lsf/rerun.sh submit core", which creates
+# logs/liuP/ and sets the dependencies. Task = LSF index + 0.
+#BSUB -J liuP[1-48]
+#BSUB -q short
+#BSUB -W 3:00
+#BSUB -n 1
+#BSUB -M 8GB
+#BSUB -R "rusage[mem=8GB]"
+#BSUB -o logs/liuP/%J.%I.out
+#BSUB -e logs/liuP/%J.%I.err
+TASK=$((LSB_JOBINDEX + 0))
+module load matlab/R2025b
+MARK=logs/liuP/done.$TASK
+rm -f "$MARK"
+matlab -nodisplay -nosplash -singleCompThread -batch "addpath(genpath('matlab')); run_liu_fits($TASK, 'exps', {'P'}, 'fits', {'PROP','WI','ORACLE'}, 'crit', 'EBIC1.00', 'chunk', 250); fclose(fopen('$MARK','w'));" &
+PID=$!
+while kill -0 $PID 2>/dev/null; do
+  if [ -f "$MARK" ]; then sleep 30; kill -9 $PID 2>/dev/null; break; fi
+  sleep 20
+done
+if [ -f "$MARK" ]; then rm -f "$MARK"; echo "task $TASK finished"; else echo "task $TASK failed"; exit 1; fi

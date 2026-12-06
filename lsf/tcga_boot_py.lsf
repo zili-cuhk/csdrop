@@ -1,0 +1,21 @@
+#!/bin/bash
+# TCGA-LUAD (Section 6), bootstrap over the Frank grid {-0.3, 0, 0.2, 0.5} with the tuning rule of
+# Section 5: 200 resamples of the 433 patients in 40 tasks of 5 (application/boot_path.py). Each
+# task writes application/out/boot_<b0>_<b1>.jsonl. Submit from the repository root:
+#   bsub < lsf/tcga_boot_py.lsf
+#BSUB -J tcgabootpy[1-40]
+#BSUB -q medium
+#BSUB -W 12:00
+#BSUB -n 1
+#BSUB -M 8GB
+#BSUB -R "rusage[mem=8GB]"
+#BSUB -o logs/tcgabootpy.%J.%I.out
+#BSUB -e logs/tcgabootpy.%J.%I.err
+module load python/3.11.3
+source "$HOME/venvs/csdrop_py/bin/activate" || exit 1
+B0=$(( (LSB_JOBINDEX - 1) * 5 ))
+B1=$(( LSB_JOBINDEX * 5 ))
+cd application || exit 1
+rm -f "out/boot_${B0}_${B1}.jsonl" "out/boot_${B0}_${B1}.json"   # boot_path.py appends to the .jsonl file
+python3 boot_path.py "$B0" "$B1" || exit 1
+echo "task $LSB_JOBINDEX (samples $B0 to $((B1 - 1))) finished"

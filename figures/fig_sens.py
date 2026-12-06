@@ -1,4 +1,6 @@
-"""Figure 3: population pseudo-true values, single-analysis selection, and the sensitivity-set summaries (Experiment E, strong signals)."""
+"""Figure 1: population pseudo-true values (panel a), selection frequencies of the leaking coefficients and of the weak
+dropout effect (panel b, strong signals), and exact recovery of the supports without the weak effect (panel c), all
+from Experiment E at n = 600 except panel a, which uses the pseudo-true values of pseudotrue/expD_targets.py."""
 import os as _os, pathlib as _pl
 ROOT = _pl.Path(__file__).resolve().parents[1]
 RES = _pl.Path(_os.environ.get('CSDROP_RESULTS', ROOT / 'results'))
@@ -26,18 +28,21 @@ truem = (Bt != 0).copy(); truem[dep] = False
 zero = Bt == 0
 true_min = X[:, truem].min(1); leak_max = X[:, zero].max(1); dep_val = X[:, dep[0], dep[1]]
 
-# (b) single-analysis selection frequencies, n = 5000
+# (b) single-analysis selection frequencies, n = 600 (strong signals)
+N = 600
 F = pd.read_csv(RES / 'summary' / 'expD' / 'expD_selfreq.csv')
 true_cols = [f'{m}Z{j+1}' for i, m in enumerate(['e1', 'e2', 'd']) for j in range(10) if truem[i, j]]
-leaks = ['e1Z7', 'e2Z2', 'e2Z4', 'e2Z7', 'dZ5', 'dZ6']
-g = F[F.n == 5000].sort_values('tau')
+# coefficients affected by support leakage: truly zero, with absolute pseudo-true value above eta at some tau
+leaks = [f'{m}Z{j+1}' for i, m in enumerate(['e1', 'e2', 'd']) for j in range(10) if zero[i, j] and X[:, i, j].max() > ETA]
+g = F[F.n == N].sort_values('tau')
 
-# (c) robust and possible supports over [-0.3, 0.5]
-S = pd.read_csv(RES / 'summary' / 'expD' / 'expD_summary.csv')
-NS = [600, 2000, 5000]
-rob = S[S.method == 'robust wide [-0.3,0.5]'].set_index('n'); pos = S[S.method == 'possible wide [-0.3,0.5]'].set_index('n')
-rob_target = rob.loc[NS, 'P_eq_target'].values; rob_dep = rob.loc[NS, 'P_Z3'].values; pos_dep = pos.loc[NS, 'P_Z3'].values
-pos_leak = pos.loc[NS, 'leak_recall'].values
+# (c) exact recovery of the supports without the weak effect, n = 600, both signal levels
+SS = {sig: pd.read_csv(RES / 'summary' / d / 'expD_summary.csv') for sig, d in (('strong', 'expD'), ('moderate', 'expDm'))}
+rec = {}
+for sig, S in SS.items():
+    x = S[(S.n == N) & S.method.str.startswith('single tau=')].copy()
+    x['tau'] = x.method.str.replace('single tau=', '').astype(float)
+    rec[sig] = x.sort_values('tau')
 
 fig, ax = plt.subplots(1, 3, figsize=(6.6, 2.9))
 def base(a):
@@ -56,32 +61,26 @@ taux(a); a.set_ylabel('Absolute pseudo-true value')
 a.set_title('(a) Pseudo-true values', fontsize=10, loc='left')
 
 a = ax[1]; base(a)
-a.set_ylim(-0.03, 1.03); a.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
-a.plot(g.tau, g[true_cols].min(axis=1), color=INK, lw=1.5, zorder=3)
+a.set_ylim(0, 0.2); a.set_yticks([0, 0.05, 0.1, 0.15, 0.2])
 a.plot(g.tau, g[leaks].max(axis=1), color=BLUE, lw=1.5, marker='v', ms=3.2, zorder=3)
 a.plot(g.tau, g['dZ3'], color=ORANGE, lw=1.5, marker='o', ms=3.2, zorder=4)
 taux(a); a.set_ylabel('Selection frequency')
-a.set_title('(b) Single analysis, $n=5000$', fontsize=10, loc='left')
+a.set_title(f'(b) Selection, $n={N}$', fontsize=10, loc='left')
 
 a = ax[2]; base(a)
-a.set_ylim(-0.03, 1.03); a.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
-xs = np.arange(3)
-a.plot(xs, rob_target, color='0.5', lw=1.5, marker='s', ms=4, zorder=3)
-a.plot(xs, pos_dep, color=ORANGE, lw=1.5, marker='o', ms=4, zorder=3)
-a.plot(xs, rob_dep, color=ORANGE, lw=1.5, ls=(0, (3, 2)), marker='o', ms=4, mfc='white', zorder=3)
-a.set_xticks(xs); a.set_xticklabels([str(n) for n in NS]); a.set_xlim(-0.3, 2.3); a.set_xlabel('$n$')
-a.set_ylabel('Proportion of replications')
-a.set_title('(c) Sensitivity-set summaries', fontsize=10, loc='left')
-a.text(-0.2, 0.9, 'robust support\nequals its target', fontsize=8.5, ha='left', va='top', linespacing=1.05, color=INK)
-a.text(1.2, 0.55, 'weak effect\nin possible support', fontsize=8.5, ha='left', va='top', linespacing=1.05, color=INK)
-a.text(1.1, 0.06, 'weak effect in robust support', fontsize=8.5, ha='center', va='bottom', color=INK)
+a.set_ylim(0.5, 1.0); a.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+for sig, col, mk in (('strong', INK, 's'), ('moderate', MUTED, 'D')):
+    r = rec[sig]
+    a.plot(r.tau, r.P_exact_other9, color=col, lw=1.5, marker=mk, ms=3.2, zorder=3)
+    a.text(0.16, 0.80 if sig == 'strong' else 0.955, sig.capitalize(), fontsize=8.5, ha='left', va='center', color=INK)
+taux(a); a.set_ylabel('Proportion of replications')
+a.set_title(f'(c) Recovery, $n={N}$', fontsize=10, loc='left')
 
-h = [Line2D([], [], color=INK, lw=1.5, label='True effects (smallest)'),
-     Line2D([], [], color=BLUE, lw=1.5, marker='v', ms=3.2, label='Leaking zero coefficients (largest)'),
+h = [Line2D([], [], color=BLUE, lw=1.5, marker='v', ms=3.2, label='Leaking zero coefficients (largest)'),
      Line2D([], [], color=ORANGE, lw=1.5, marker='o', ms=3.2, label='Weak dropout effect')]
-fig.legend(handles=h, loc='lower center', ncol=3, frameon=False, fontsize=9, bbox_to_anchor=(0.5, -0.015),
+fig.legend(handles=h, loc='lower center', ncol=2, frameon=False, fontsize=9, bbox_to_anchor=(0.5, -0.015),
            handlelength=1.8, columnspacing=1.8)
 fig.tight_layout(rect=(0, 0.08, 1, 1), w_pad=1.0)
 fig.savefig(OUTFIG / 'figure_sensitivity.pdf')
 print('true_min', true_min.min().round(3), 'dep', dep_val.round(3), 'leak', leak_max.round(3))
-print(rob_target, pos_dep, rob_dep, pos_leak)
+print({k: v[['tau', 'P_exact_other9', 'FP_vs_S0']].round(3).values.tolist() for k, v in rec.items()})

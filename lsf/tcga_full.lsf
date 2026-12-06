@@ -1,0 +1,20 @@
+#!/bin/bash
+# TCGA-LUAD (Section 6), full-data analyses with the tuning rule of Section 5 (EBIC_1 and the
+# sparsity grid extended to gamma_P = 0.5): supports, hazard ratios, and CIFs of the ten analyses
+# (application/out/orig_all.json) and the CIF curves of Figure 2 (application/out/orig_aXX.json).
+# Run the cohort scripts first (see README, Lung adenocarcinoma application). Submit from the
+# repository root:  bsub < lsf/tcga_full.lsf
+#BSUB -J tcgafull
+#BSUB -q medium
+#BSUB -W 8:00
+#BSUB -n 6
+#BSUB -M 8GB
+#BSUB -R "span[hosts=1] rusage[mem=8GB]"
+#BSUB -o logs/tcgafull.%J.out
+#BSUB -e logs/tcgafull.%J.err
+module load python/3.11.3
+source "$HOME/venvs/csdrop_py/bin/activate" || exit 1
+cd application || exit 1
+python3 run_orig.py || exit 1
+python3 run_orig_curve.py || exit 1          # uses 6 processes
+echo "tcgafull finished"

@@ -6,7 +6,7 @@ function run_pathB_fits(task, varargin)
 %independence copula for every family). Same output columns as run_path_fits plus
 %'family'. For every dataset and grid value it
 %records the thresholded supports and the cohort-averaged CIFs of the selected
-%refits for BIC, EBIC0.25 and EBIC0.50, together with the cohort-averaged true
+%refits for BIC, EBIC0.25, EBIC0.50 and EBIC1.00, together with the cohort-averaged true
 %CIFs. Robust/possible supports and CIF bounds are formed afterwards for any
 %subset of the grid.
 %
@@ -35,9 +35,10 @@ p = str2double(S.p(s));
 B = sim_coefs(signal, p);
 K = 2;
 cuts = [0 1 2 Inf];
-gE = [0 0.25 0.5];
-crit = ["BIC" "EBIC0.25" "EBIC0.50"];
+gE = [0 0.25 0.5 1];
+crit = ["BIC" "EBIC0.25" "EBIC0.50" "EBIC1.00"];
 opt = csm_options('eta', 0.05, 'gE', gE);
+opt.gP_grid = [0 0.025 0.05 0.075 0.10 0.125 0.25 0.5];   % sparsity grid extended to gamma_P = 0.5
 
 outdir = fullfile(root, 'results', 'pathB');
 fams = [repmat("frank", 1, numel(tauGrid)), repmat("clayton", 1, numel(tauGrid) - 1), repmat("gumbel", 1, numel(tauGrid) - 1)];

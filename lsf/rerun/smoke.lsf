@@ -1,0 +1,39 @@
+#!/bin/bash
+# Smoke test of the full rerun (bash lsf/rerun.sh smoke): one replication of every R and
+# MATLAB driver of the core group, run in a scratch copy (smoke/), so nothing is written to
+# data/ or results/. The end of the log lists PASS or FAIL for every MATLAB step and compares
+# the outputs with replication 1 of the earlier run in $OLD (default ~/csdrop_v22).
+#BSUB -J smoke
+#BSUB -q short
+#BSUB -W 2:00
+#BSUB -n 1
+#BSUB -M 8GB
+#BSUB -R "rusage[mem=8GB]"
+#BSUB -o logs/smoke/%J.out
+#BSUB -e logs/smoke/%J.err
+OLD=${OLD:-$HOME/csdrop_v22}
+ROOT=$PWD
+rm -rf smoke && mkdir -p smoke/logs
+cp -r R matlab scenarios.csv fit_plan.csv smoke/
+cd smoke || exit 1
+RV='cat(R.version.string, "| glmnet", as.character(packageVersion("glmnet")), "| survival", as.character(packageVersion("survival")), "|", .libPaths()[1], "\n")'
+. "$ROOT/lsf/rerun/r_env.sh" 4.4.3 || exit 1
+Rscript -e "$RV"
+for s in A15 B03 S07; do Rscript R/generate.R --sid $s --from 1 --to 1; done
+Rscript R/run_comparators.R --sid A15 --from 1 --to 1
+. "$ROOT/lsf/rerun/r_env.sh" 4.5.1 || exit 1
+Rscript -e "$RV"
+Rscript R/generate.R --sid V01 --from 1 --to 1
+Rscript R/generate.R --sid P01 --from 1 --to 1 --digits 8
+Rscript R/run_comparators.R --sid P01 --from 1 --to 1 --methods CS_LASSO
+Rscript R/run_comparators.R --sid V01 --from 1 --to 1 --methods CS_LASSO
+module load matlab/R2025b
+MARK=logs/matlab.done
+matlab -nodisplay -nosplash -singleCompThread -batch "addpath(genpath('matlab')); rerun_smoke('core'); fclose(fopen('$MARK','w'));" &
+PID=$!
+while kill -0 $PID 2>/dev/null; do
+  if [ -f "$MARK" ]; then sleep 30; kill -9 $PID 2>/dev/null; break; fi
+  sleep 20
+done
+[ -f "$MARK" ] || echo "SMOKE FAIL  MATLAB did not finish"
+Rscript R/rerun_smoke_check.R "$OLD"

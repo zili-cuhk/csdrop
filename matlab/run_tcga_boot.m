@@ -1,7 +1,7 @@
 function run_tcga_boot(task, varargin)
 %RUN_TCGA_BOOT Bootstrap of the TCGA-LUAD sensitivity analysis (Section 6).
 %   For every bootstrap sample, Algorithm 1 is run at each working copula in
-%   the grid and the EBIC_0.25 support and the cohort-averaged CIFs at 12, 24
+%   the grid and the EBIC_1 support and the cohort-averaged CIFs at 12, 24
 %   and 36 months are recorded. The cohort, standardization convention,
 %   baseline cutpoints and tuning grids are held fixed. The resampling indices
 %   are read from application/data/tcga_boot_idx.csv (433 x 200, 1-based) when it exists,
@@ -20,7 +20,7 @@ addParameter(ip, 'chunk', 5);
 addParameter(ip, 'families', "frank");
 addParameter(ip, 'tauGrid', [-0.3 0 0.2 0.5]);
 addParameter(ip, 'times', [12 24 36]);
-addParameter(ip, 'gE', 0.25);
+addParameter(ip, 'gE', 1);         % EBIC coefficient of the reported support (tuning rule of Section 5)
 addParameter(ip, 'cuts', []);      % internal cutpoints; [] = application/data/tcga_exclude_unknown_cuts.csv
 addParameter(ip, 'tag', '');       % output subfolder suffix, e.g. 'p5'
 parse(ip, varargin{:});
@@ -52,7 +52,8 @@ else
     if isempty(bs), error('task %d exceeds %d samples', task, Bmax); end
 end
 K = 2;
-opt = csm_options('eta', 0.05, 'gE', [0 0.25 0.5]);
+opt = csm_options('eta', 0.05, 'gE', [0 0.25 0.5 1]);
+opt.gP_grid = [0 0.025 0.05 0.075 0.10 0.125 0.25 0.5];   % sparsity grid extended to gamma_P = 0.5
 outdir = fullfile(root, 'results', 'tcga_boot');
 if ~isempty(ip.Results.tag), outdir = [outdir '_' ip.Results.tag]; end
 if ~exist(outdir, 'dir'), mkdir(outdir); end

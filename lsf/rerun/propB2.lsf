@@ -1,0 +1,23 @@
+#!/bin/bash
+# copCR with the true and the Frank copula and CR-GSELO on the strong-signal cells B05-B08 (rows 29-32): 4 cells x 10 chunks of 50 reps.
+# Part of the full rerun: submitted by "bash lsf/rerun.sh submit core", which creates
+# logs/propB2/ and sets the dependencies. Task = LSF index + 280.
+#BSUB -J propB2[1-40]
+#BSUB -q medium
+#BSUB -W 12:00
+#BSUB -n 1
+#BSUB -M 8GB
+#BSUB -R "rusage[mem=8GB]"
+#BSUB -o logs/propB2/%J.%I.out
+#BSUB -e logs/propB2/%J.%I.err
+TASK=$((LSB_JOBINDEX + 280))
+module load matlab/R2025b
+MARK=logs/propB2/done.$TASK
+rm -f "$MARK"
+matlab -nodisplay -nosplash -singleCompThread -batch "addpath(genpath('matlab')); run_prop_fits($TASK, @fit_prop_adapter, 'gammaE', [0 0.25 0.5 1], 'gPgrid', [0 0.025 0.05 0.075 0.10 0.125 0.25 0.5], 'fits', {'PROP_ORACLE','PROP_FRANK','PROP_T00'}, 'chunk', 50); fclose(fopen('$MARK','w'));" &
+PID=$!
+while kill -0 $PID 2>/dev/null; do
+  if [ -f "$MARK" ]; then sleep 30; kill -9 $PID 2>/dev/null; break; fi
+  sleep 20
+done
+if [ -f "$MARK" ]; then rm -f "$MARK"; echo "task $TASK finished"; else echo "task $TASK failed"; exit 1; fi

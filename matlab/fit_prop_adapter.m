@@ -62,7 +62,7 @@ end
 end
 
 function s = crit_name(g)
-% Labels used in the paper's tables (and by R/aggregate.R).
+% Labels used in the paper's tables.
 if g == 0
     s = 'BIC';
 else

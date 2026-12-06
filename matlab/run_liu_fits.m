@@ -5,24 +5,25 @@ function run_liu_fits(task, varargin)
 %
 %   For each Experiment A dataset four fits are computed, all with Wald
 %   standard errors from csm_wald:
-%     FULL    unpenalized joint MLE at the true tau with all p covariates
-%     PROP    proposed method at the true tau, EBIC_{0.25} support, refitted
-%     WI      proposed method at tau = 0 (working independence), EBIC_{0.25}
-%     ORACLE  unpenalized joint MLE at the true tau on the true support
+%     FULL    unpenalized joint MLE at the true tau with all p covariates (Full)
+%     PROP    proposed method (copCR) at the true tau, support selected with the
+%             EBIC criterion 'crit', refitted
+%     WI      the same procedure at tau = 0 (CR-GSELO)
+%     ORACLE  unpenalized joint MLE at the true tau on the true support (Oracle)
 %   PROP and WI reuse the supports already selected by run_prop_fits
 %   (results/prop/sel_PROP_T{00,02,05}_<sid>_*.csv), so Algorithm 1 is not
 %   rerun. The refit on a fixed support is the unique unpenalized MLE, and its
 %   coefficients are checked against the stored ones (column maxdiff).
 %
-%   Scenarios: every cell of Experiment A (A01-A36, n = 400, 600, 1000), the
-%   larger-dimension cell H01 and the Study 2 cells S01-S07, in the order of
-%   scenarios.csv. For cells with a PROP_TRUE fit (H, S) that fit is the
-%   proposed method; otherwise PROP_T<10 tau> is used.
+%   Scenarios: every cell of Experiment A (A01-A24, n = 400, 600) and the
+%   Study 2 cells S01-S07, in the order of scenarios.csv. For cells with a
+%   PROP_TRUE fit (S) that fit is the proposed method; otherwise PROP_T<10 tau>
+%   is used.
 %
-%   run_liu_fits(task)                      task = 1 .. 44 * ceil(500 / chunk)
+%   run_liu_fits(task)                      task = 1 .. 31 * ceil(500 / chunk)
 %   run_liu_fits(task, 'chunk', 25, 'crit', 'EBIC0.25')
 %   run_liu_fits(task, 'exps', {'P'}, 'fits', {'PROP', 'WI', 'ORACLE'}, 'chunk', 10)
-%       (larger-dimension cells P01-P36; the full model is not fitted)
+%       (larger-dimension cells P01-P24; the full model is not fitted)
 %
 %   Output: results/liu/liu_<sid>_<from>.csv with one row per
 %   (rep, fit, margin) and columns sid rep fit margin status support
@@ -32,7 +33,7 @@ addParameter(ip, 'root', '.');
 addParameter(ip, 'chunk', 25);
 addParameter(ip, 'crit', 'EBIC0.25');
 addParameter(ip, 'fits', {'FULL', 'PROP', 'WI', 'ORACLE'});
-addParameter(ip, 'exps', {'A', 'H', 'S'});
+addParameter(ip, 'exps', {'A', 'S'});
 parse(ip, varargin{:});
 root = ip.Results.root; chunk = ip.Results.chunk; crit = string(ip.Results.crit);
 fits = string(ip.Results.fits);

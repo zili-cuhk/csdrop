@@ -1,9 +1,9 @@
 function run_expD_fits(task, varargin)
-%RUN_EXPD_FITS Experiment D: a tau-dependent true signal. Data are generated
-%inside the job (expD_gen) for n in {600, 2000, 5000}, 200 replications each,
-%and Algorithm 1 is run over tau in {-0.3, -0.2, ..., 0.5}. Output columns are
-%the same as run_path_fits.m.
-%   run_expD_fits(task)            task 1..80 (10 + 20 + 50 chunks)
+%RUN_EXPD_FITS Experiment E: a tau-dependent true signal. Data are generated
+%inside the job (expD_gen) for n = 600, 200 replications in chunks of 20, and
+%Algorithm 1 is run over tau in {-0.3, -0.2, ..., 0.5}. Output columns are the
+%same as run_path_fits.m. The seeds are those of the runs of the paper.
+%   run_expD_fits(task)            task 1..10
 ip = inputParser;
 addParameter(ip, 'root', '.');
 addParameter(ip, 'cDrop', 0.15);
@@ -15,7 +15,7 @@ parse(ip, varargin{:});
 root = ip.Results.root; cDrop = ip.Results.cDrop;
 tauGrid = round(ip.Results.tauGrid * 10) / 10;
 times = ip.Results.times(:)'; nt = numel(times);
-ns = [600 2000 5000]; chunks = [20 10 4];
+ns = 600; chunks = 20;
 nch = ceil(ip.Results.reps ./ chunks); cs = cumsum(nch);
 s = find(task <= cs, 1);
 if isempty(s), error('task %d exceeds %d', task, cs(end)); end
@@ -25,8 +25,9 @@ to = min(ip.Results.reps, from + chunks(s) - 1);
 sig = ip.Results.signal; pre = 'D'; if strcmp(sig, 'moderate'), pre = 'Dm'; end
 n = ns(s); sid = sprintf('%s%d', pre, n);
 K = 2; p = 10; cuts = [0 1 2 Inf];
-gE = [0 0.25 0.5]; crit = ["BIC" "EBIC0.25" "EBIC0.50"];
+gE = [0 0.25 0.5 1]; crit = ["BIC" "EBIC0.25" "EBIC0.50" "EBIC1.00"];
 opt = csm_options('eta', 0.05, 'gE', gE);
+opt.gP_grid = [0 0.025 0.05 0.075 0.10 0.125 0.25 0.5];   % sparsity grid extended to gamma_P = 0.5
 outdir = fullfile(root, 'results', ['exp' pre]);
 if ~exist(outdir, 'dir'), mkdir(outdir); end
 

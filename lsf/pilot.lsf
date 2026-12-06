@@ -1,0 +1,31 @@
+#!/bin/bash
+# Pilot study of the tuning of Algorithm 1 (matlab/run_tuning_pilot.m) on replications
+# 1001-1100 of A15, A18, A20, A21, A23 and A24, which the formal simulation does not use:
+# 6 cells x 10 chunks of 10 replications = 60 tasks. Each task first writes its datasets.
+# Run from a scratch copy of the repository (~/csdrop_v23/pilot), whose csm_select.m also
+# returns the candidate supports; then summarize with Rscript R/pilot_eval.R.
+#BSUB -J pilot[1-60]
+#BSUB -q short
+#BSUB -W 3:00
+#BSUB -n 1
+#BSUB -M 8GB
+#BSUB -R "rusage[mem=8GB]"
+#BSUB -o logs/%J.%I.out
+#BSUB -e logs/%J.%I.err
+SIDS=(A15 A18 A20 A21 A23 A24)
+T=$LSB_JOBINDEX
+SID=${SIDS[$(( (T - 1) / 10 ))]}
+FROM=$(( 1001 + ((T - 1) % 10) * 10 ))
+TO=$(( FROM + 9 ))
+. lsf/rerun/r_env.sh 4.4.3 || exit 1
+Rscript R/generate.R --sid "$SID" --from "$FROM" --to "$TO" || exit 1
+module load matlab/R2025b
+MARK=logs/done.$T
+rm -f "$MARK"
+matlab -nodisplay -nosplash -singleCompThread -batch "addpath(genpath('matlab')); run_tuning_pilot($T); fclose(fopen('$MARK','w'));" &
+PID=$!
+while kill -0 $PID 2>/dev/null; do
+  if [ -f "$MARK" ]; then sleep 30; kill -9 $PID 2>/dev/null; break; fi
+  sleep 20
+done
+if [ -f "$MARK" ]; then rm -f "$MARK"; echo "task $T finished"; else echo "task $T failed"; exit 1; fi
