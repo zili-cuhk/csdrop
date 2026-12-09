@@ -176,6 +176,10 @@ python3 run_partitions.py              # baseline partitions
 python3 part_tables.py                 # Table 6 and the Web Table of the baseline partitions
 python3 boot_path.py 0 200             # bootstrap over the sensitivity set
 python3 boot_an.py                     # selection frequencies, bounds, Imbens-Manski and envelope intervals (Table 7)
+python3 censor_compare.py              # dropout versus administrative censoring (Web Appendix E)
+python3 misclass_path.py none 0 1      # original classification, reference for the next two lines
+python3 misclass_path.py sym10 1 101   # reassigned censoring types, one of the five settings in the script
+python3 misclass_an.py                 # misclassification sensitivity (Web Appendix E)
 ```
 
 Outputs are written to `application/out/`. On seadragon, after the three cohort scripts above (`make_clinical.py`, `export_cohorts.py`, and `make_boot_idx.py`), the analyses can be submitted as LSF jobs from the repository root, with a Python virtual environment in `~/venvs/csdrop_py` that has `numpy`, `scipy`, and `pandas`:
@@ -185,6 +189,7 @@ mkdir -p logs
 bsub < lsf/tcga_full.lsf                                     # run_orig.py and run_orig_curve.py
 bsub < lsf/tcga_boot_py.lsf                                  # boot_path.py, 40 tasks of 5 resamples
 bsub -w "done(tcgafull) && done(tcgabootpy)" < lsf/tcga_an.lsf   # boot_an.py
+bsub < lsf/tcga_misclass.lsf                                 # misclass_path.py, all settings in 101 tasks
 ```
 
 The same analyses can be run in MATLAB with `matlab/app/tcga_check.m` and `matlab/app/tcga_path_check.m`, and the cluster bootstrap with `lsf/tcgaboot.lsf`, summarized by `lsf/tcgaagg.lsf` (`matlab/agg_tcga_boot.m`, which also reports the intervals with standard errors from the normalized interquartile range of the bootstrap replicates). The expected output is listed in `matlab/app/*_expected_python.txt`. `python3 make_boot_idx.py` writes `application/data/tcga_boot_idx.csv`, the bootstrap resampling indices used in the paper and read by `matlab/run_tcga_boot.m`.

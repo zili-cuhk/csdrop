@@ -1,0 +1,28 @@
+#!/bin/bash
+# TCGA-LUAD (Web Appendix E), sensitivity to misclassified censoring types: 100 random
+# reassignments for each of the five settings of application/misclass_path.py, in 100 tasks of
+# 5 replicates, plus the original classification (task 101). Each task writes
+# application/out/misclass_<setting>_<r0>_<r1>.jsonl. Submit from the repository root:
+#   bsub < lsf/tcga_misclass.lsf
+# and summarize with: cd application && python3 misclass_an.py
+#BSUB -J tcgamis[1-101]
+#BSUB -q medium
+#BSUB -W 12:00
+#BSUB -n 1
+#BSUB -M 8GB
+#BSUB -R "rusage[mem=8GB]"
+#BSUB -o logs/tcgamis.%J.%I.out
+#BSUB -e logs/tcgamis.%J.%I.err
+module load python/3.11.3
+source "$HOME/venvs/csdrop_py/bin/activate" || exit 1
+cd application || exit 1
+if [ "$LSB_JOBINDEX" -eq 101 ]; then
+  python3 misclass_path.py none 0 1 || exit 1
+else
+  SETTINGS=(sym05 sym10 sym20 d2a20 a2d20)
+  K=$(( (LSB_JOBINDEX - 1) / 20 ))
+  B=$(( (LSB_JOBINDEX - 1) % 20 ))
+  R0=$(( B * 5 + 1 ))
+  R1=$(( B * 5 + 6 ))
+  python3 misclass_path.py "${SETTINGS[$K]}" "$R0" "$R1" || exit 1
+fi
