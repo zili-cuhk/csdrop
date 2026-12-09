@@ -1,0 +1,15 @@
+#!/bin/bash
+# One-node timing test on seadragon: every method runs on the same node with one core.
+#   cd timing && bsub < timing_seadragon.lsf             5 replicates, about 20 minutes
+#   cd timing && REPS=20 bsub < timing_seadragon.lsf     20 replicates (the Web Table), about 1 hour
+#BSUB -J timing_local
+#BSUB -q medium
+#BSUB -W 4:00
+#BSUB -n 1
+#BSUB -M 8GB
+#BSUB -R "rusage[mem=8GB] span[hosts=1]"
+#BSUB -o timing_local.%J.out
+#BSUB -e timing_local.%J.err
+module load matlab/R2025b
+. ../lsf/rerun/r_env.sh 4.4.3 || exit 1   # the R 4.4.3 setup used for cells A in the full rerun
+MATLAB=matlab bash run_timing.sh

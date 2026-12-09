@@ -1,12 +1,12 @@
 """Larger-dimension cells P01-P24: model-space adjustment of EBIC.
 
 Usage: python3 analysis/agg_largep_ebic.py [root] [propdir]
-  propdir  results subfolder of the copCR/CR-GSELO refits (default prop_gamma,
+  propdir  results subfolder of the CopCR/CR-GSELO refits (default prop_gamma,
            written by lsf/propPg.lsf with gamma_E in {0, 0.25, 0.5, 1}, the
            Chen-Chen value 1 - 1/(2 kappa) (criterion EBICcc) and the sparsity
            grid extended to gamma_P = 0.5)
 
-For copCR (PROP_TRUE) and CR-GSELO (PROP_T00) under every EBIC criterion found,
+For CopCR (PROP_TRUE) and CR-GSELO (PROP_T00) under every EBIC criterion found,
 and for Lasso (CS_LASSO, results/comp) under BIC and EBIC_0.5, computes per
 scenario the exact joint-support recovery (Pcorr), false positives (FP) and
 false negatives (FN) summed over the margins, the MSE (sum over margins of
@@ -74,7 +74,7 @@ R.to_csv(os.path.join(O, f'ebic_{PD}.csv'), index=False)
 print('replications per cell and criterion: min', R.reps.min())
 
 # ---------------------------------------------------------------- LaTeX, tau0 = 0.5
-NAME = {'PROP_TRUE': 'copCR', 'PROP_T00': 'CR-GSELO', 'CS_LASSO': 'Lasso'}
+NAME = {'PROP_TRUE': 'CopCR', 'PROP_T00': 'CR-GSELO', 'CS_LASSO': 'Lasso'}
 CL = {'BIC': 'BIC', 'bic': 'BIC', 'EBIC0.25': r'EBIC$_{0.25}$', 'EBIC0.50': r'EBIC$_{0.5}$',
       'ebic0.5': r'EBIC$_{0.5}$', 'EBIC1.00': r'EBIC$_{1}$', 'EBICcc': r'EBIC$_{\mathrm{cc}}$'}
 cols = [(f, c) for f in ('PROP_TRUE', 'PROP_T00') for c in ('EBIC0.25', 'EBIC0.50', 'EBICcc', 'EBIC1.00')

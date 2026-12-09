@@ -1,5 +1,5 @@
 #!/bin/bash
-# copCR and CR-GSELO on P01-P24 with gamma_E in {0, 0.25, 0.5, 1}, EBICcc and the sparsity grid extended to gamma_P = 0.5: 24 cells x 10 chunks of 50 reps.
+# CopCR and CR-GSELO on P01-P24 with gamma_E in {0, 0.25, 0.5, 1}, EBICcc and the sparsity grid extended to gamma_P = 0.5: 24 cells x 10 chunks of 50 reps.
 # Part of the full rerun: submitted by "bash lsf/rerun.sh submit core", which creates
 # logs/propPg/ and sets the dependencies. Task = LSF index + 0.
 #BSUB -J propPg[1-240]

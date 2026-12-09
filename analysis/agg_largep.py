@@ -7,7 +7,7 @@ Usage:  python3 analysis/agg_largep.py [root] [outdir]
         outdir default results/summary/largep
 
 Methods
-  copCR  proposed method at the true tau, EBIC_1 support, refitted (PROP in
+  CopCR  proposed method at the true tau, EBIC_1 support, refitted (PROP in
           results/liu; CIF error from PROP_TRUE in results/prop)
   CR-GSELO    proposed method under working independence, tau = 0 (WI in results/liu;
           CIF error from PROP_T00 in results/prop)
@@ -22,8 +22,8 @@ Selection metrics for the joint model (sums over the three margins)
   Size   average number of selected covariates
   MSE    sum over margins of (b - b0)' Sigma (b - b0), Sigma_jk = 0.3^|j-k|
 CIF error: integrated squared error over t in [0, 6] for each cause, mean over
-replications (copCR, CR-GSELO, Lasso).
-Estimation: Bias, SE, ASE and CP of the active coefficients for copCR, CR-GSELO and
+replications (CopCR, CR-GSELO, Lasso).
+Estimation: Bias, SE, ASE and CP of the active coefficients for CopCR, CR-GSELO and
 Oracle, conditional on selection, as in agg_liu.py.
 
 Outputs: largep_selection.csv, largep_cif.csv, largep_estimation.csv,
@@ -37,9 +37,9 @@ root = sys.argv[1] if len(sys.argv) > 1 else '.'
 out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, 'results', 'summary', 'largep')
 os.makedirs(out, exist_ok=True)
 MARG = ['event1', 'event2', 'dropout']
-METHODS = ['copCR', 'CR-GSELO', 'Lasso', 'Oracle']
-FITMAP = {'PROP': 'copCR', 'WI': 'CR-GSELO', 'ORACLE': 'Oracle'}
-CIFMAP = {'PROP_TRUE': 'copCR', 'PROP_T00': 'CR-GSELO', 'CS_LASSO': 'Lasso'}
+METHODS = ['CopCR', 'CR-GSELO', 'Lasso', 'Oracle']
+FITMAP = {'PROP': 'CopCR', 'WI': 'CR-GSELO', 'ORACLE': 'Oracle'}
+CIFMAP = {'PROP_TRUE': 'CopCR', 'PROP_T00': 'CR-GSELO', 'CS_LASSO': 'Lasso'}
 CIFCRIT = {'PROP_TRUE': 'EBIC1.00', 'PROP_T00': 'EBIC1.00', 'CS_LASSO': 'bic'}
 NS, PS, TAUS = (400, 600, 1000), (100, 200), (0.0, 0.2, 0.5)
 
@@ -203,7 +203,7 @@ for sg in ('moderate', 'strong'):
               os.path.join(out, f'tab_largep_sel_{sg}.tex'), METHODS)
     if len(CIF):
         table(CIF, sg, ['ISE1', 'ISE2'], [f4, f4],
-              os.path.join(out, f'tab_largep_cif_{sg}.tex'), ['copCR', 'CR-GSELO', 'Lasso'])
+              os.path.join(out, f'tab_largep_cif_{sg}.tex'), ['CopCR', 'CR-GSELO', 'Lasso'])
 
 pd.set_option('display.width', 220)
 if len(SEL):

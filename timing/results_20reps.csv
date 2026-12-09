@@ -1,0 +1,17 @@
+p,method,reps,all_ok,local_mean,local_sd,cluster_mean,ratio
+10,CopCR,20,TRUE,10.03,1.08,9.39,1.07
+10,CopCR over the association grid,20,TRUE,58.38,6.01,44.34,1.32
+10,CR-GSELO,20,TRUE,8.22,1.29,6.75,1.22
+10,MPL,20,TRUE,17.99,2.18,17.81,1.01
+10,Full,20,TRUE,0.33,0.16,0.34,0.98
+10,Oracle,20,TRUE,0.18,0.09,0.18,1.02
+10,Cause-specific lasso,20,TRUE,0.78,0.07,0.79,1.00
+10,Fine-Gray lasso,20,TRUE,2.40,0.18,2.34,1.03
+40,CopCR,20,TRUE,13.14,1.52,12.48,1.05
+40,CopCR over the association grid,20,TRUE,77.41,7.62,58.64,1.32
+40,CR-GSELO,20,TRUE,10.36,1.40,10.71,0.97
+40,MPL,20,TRUE,21.64,2.32,21.57,1.00
+40,Full,20,TRUE,0.50,0.06,0.62,0.81
+40,Oracle,20,TRUE,0.14,0.02,0.18,0.79
+40,Cause-specific lasso,20,TRUE,1.42,0.10,1.43,0.99
+40,Fine-Gray lasso,20,TRUE,4.28,0.29,4.32,0.99

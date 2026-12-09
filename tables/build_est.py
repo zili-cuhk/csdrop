@@ -13,6 +13,18 @@ import numpy as np, pandas as pd
 ROOT = _pl.Path(__file__).resolve().parents[1]
 RES = _pl.Path(os.environ.get('CSDROP_RESULTS', ROOT / 'results'))
 OUT = ROOT / 'output' / 'tables'; OUT.mkdir(parents=True, exist_ok=True)
+
+# Method labels written by earlier versions of the aggregation scripts.
+OLD_LABELS = {r'^(copHCR|copCR)\b': 'CopCR', r'^HDCR\b': 'CR-GSELO', r'^LWWS\b': 'MPL'}
+
+
+def current_labels(df):
+    """Rename the method labels of summaries written by earlier versions of the code."""
+    if 'method' in df.columns:
+        df['method'] = df['method'].replace(regex=OLD_LABELS)
+    return df
+
+
 NS = (400, 600)                                   # sample sizes reported in the paper
 TRUE = {'event1': (1, 2, 5), 'event2': (1, 3, 6), 'dropout': (2, 4, 7)}
 NAME = {'event1': r'\beta_{1%d}', 'event2': r'\beta_{2%d}', 'dropout': r'\beta_{C%d}'}
@@ -25,7 +37,7 @@ def f3(x):
 def table(E, signal, tau, ps, name):
     E = E[(E.signal == signal) & np.isclose(E.tau, tau)]
     L = [r'\begin{tabular}{llrrrrrrcrrrrrcrrrr}', r'\toprule',
-         r' & & & \multicolumn{5}{c}{copCR} & & \multicolumn{5}{c}{CR-GSELO} & & \multicolumn{4}{c}{Oracle}\\',
+         r' & & & \multicolumn{5}{c}{CopCR} & & \multicolumn{5}{c}{CR-GSELO} & & \multicolumn{4}{c}{Oracle}\\',
          r'\cmidrule{4-8}\cmidrule{10-14}\cmidrule{16-19}',
          r'$(n,p)$ & Parameter & True & SelRate & Bias & SE & ASE & CP & & SelRate & Bias & SE & ASE & CP & & Bias & SE & ASE & CP\\',
          r'\midrule']
@@ -35,7 +47,7 @@ def table(E, signal, tau, ps, name):
             for m in ('event1', 'event2', 'dropout'):
                 for j in TRUE[m]:
                     cells = []
-                    for meth, sel in (('copCR', True), ('CR-GSELO', True), ('Oracle', False)):
+                    for meth, sel in (('CopCR', True), ('CR-GSELO', True), ('Oracle', False)):
                         x = E[(E.n == n) & (E.p == p) & (E.method == meth) & (E.margin == m) & (E['var'] == j)]
                         if len(x) == 0:
                             cells.append(' & '.join(['--'] * (5 if sel else 4))); continue
@@ -54,8 +66,8 @@ def table(E, signal, tau, ps, name):
 
 
 if __name__ == '__main__':
-    A = pd.read_csv(RES / 'summary' / 'metrics' / 'metrics_estimation.csv')
-    P = pd.read_csv(RES / 'summary' / 'largep' / 'largep_estimation.csv')
+    A = current_labels(pd.read_csv(RES / 'summary' / 'metrics' / 'metrics_estimation.csv'))
+    P = current_labels(pd.read_csv(RES / 'summary' / 'largep' / 'largep_estimation.csv'))
     for signal in ('moderate', 'strong'):
         for tau in (0.0, 0.2, 0.5):
             table(A[A.sid.str.startswith('A')], signal, tau, (10, 40), f'tab_est_A_{signal}_tau{tau}.tex')

@@ -1,5 +1,5 @@
 #!/bin/bash
-# copCR (PROP_TRUE), CR-GSELO (PROP_T00) and MPL (LIU2026) on V01-V02: 2 cells x 10 chunks of 50 reps.
+# CopCR (PROP_TRUE), CR-GSELO (PROP_T00) and MPL (LIU2026) on V01-V02: 2 cells x 10 chunks of 50 reps.
 # Part of the full rerun: submitted by "bash lsf/rerun.sh submit core", which creates
 # logs/propV/ and sets the dependencies. Task = LSF index + 0.
 #BSUB -J propV[1-20]

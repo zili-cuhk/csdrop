@@ -28,13 +28,13 @@ Estimation of each active coefficient (Experiment A, refits with Wald SEs)
              that select it, and UCP, the proportion of all replications that select
              it and cover the true value
 
-Methods. copCR is the proposed method at the true association, CR-GSELO the same
+Methods. CopCR is the proposed method at the true association, CR-GSELO the same
 procedure under working independence, Lasso the cause-specific Cox lasso with BIC
 refits, MPL the two-margin model of Liu et al. (2026) fitted for each cause, and
 Oracle the unpenalized fit on the true supports. MPL has no dropout margin (its
 censoring margin combines dropout, the other event and administrative censoring),
 only its event part and its CIF error are reported.
-Experiment A uses the refits in results/liu for copCR, CR-GSELO, Oracle, and Full;
+Experiment A uses the refits in results/liu for CopCR, CR-GSELO, Oracle, and Full;
 the other cells use the selected fits in results/prop and results/prop_gamma.
 
 Outputs (outdir): metrics_selection.csv, metrics_ise.csv, metrics_estimation.csv and
@@ -44,7 +44,7 @@ tab_mechanisms.tex, tab_misspecification.tex and tab_largep_<tau>.tex.
 import sys, os, glob, numpy as np, pandas as pd
 
 TABLES_ONLY = '--tables-only' in sys.argv
-# EBIC criterion of copCR and CR-GSELO (--crit=EBIC0.25, say) and of MPL (--mpl-crit=...). The
+# EBIC criterion of CopCR and CR-GSELO (--crit=EBIC0.25, say) and of MPL (--mpl-crit=...). The
 # default EBIC1.00 is the rule of the December 2026 rerun (sparsity grid extended to gamma_P = 0.5,
 # chosen by the tuning pilot), whose refits with Wald SEs in results/liu use the EBIC1.00 supports.
 CRIT = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--crit=')), 'EBIC1.00')
@@ -56,6 +56,17 @@ root = argv[0] if len(argv) > 0 else '.'
 out = argv[1] if len(argv) > 1 else os.path.join(root, 'results', 'summary', 'metrics')
 rootP = argv[2] if len(argv) > 2 else root
 os.makedirs(out, exist_ok=True)
+
+# Method labels written by earlier versions of the aggregation scripts.
+OLD_LABELS = {r'^(copHCR|copCR)\b': 'CopCR', r'^HDCR\b': 'CR-GSELO', r'^LWWS\b': 'MPL'}
+
+
+def current_labels(df):
+    """Rename the method labels of summaries written by earlier versions of the code."""
+    if 'method' in df.columns:
+        df['method'] = df['method'].replace(regex=OLD_LABELS)
+    return df
+
 
 MARG = ['event1', 'event2', 'dropout']
 EVENTS = ['event1', 'event2']
@@ -186,7 +197,7 @@ def methods_of(sc, r):
         # the refits with Wald SEs in results/liu use the LIUCRIT supports
         selC = ('liu', r, 'PROP', None) if CRIT == LIUCRIT else ('prop', r, tf, CRIT)
         selH = ('liu', r, 'WI', None) if CRIT == LIUCRIT else ('prop', r, 'PROP_T00', CRIT)
-        return [('copCR', selC, ('prop', r, tf, CRIT)),
+        return [('CopCR', selC, ('prop', r, tf, CRIT)),
                 ('CR-GSELO', selH, ('prop', r, 'PROP_T00', CRIT)),
                 ('Lasso', ('comp', r, 'CS_LASSO', 'bic'), ('comp', r, 'CS_LASSO', 'bic')),
                 ('MPL', ('prop', r, 'LIU2026', LCRIT), ('prop', r, 'LIU2026', LCRIT)),
@@ -199,16 +210,16 @@ def methods_of(sc, r):
         else:
             cop = 'PROP_TRUE'
         C = CRIT
-        M = [('copCR', ('prop', r, cop, C), ('prop', r, cop, C))]
+        M = [('CopCR', ('prop', r, cop, C), ('prop', r, cop, C))]
         if exp == 'B' and cop == 'PROP_FRANK':
-            M.append(('copCR, true family', ('prop', r, 'PROP_ORACLE', C), ('prop', r, 'PROP_ORACLE', C)))
+            M.append(('CopCR, true family', ('prop', r, 'PROP_ORACLE', C), ('prop', r, 'PROP_ORACLE', C)))
         if sid == 'S07':
-            M.append(('copCR, M = 5', ('prop', r, 'PROP_Q5', C), ('prop', r, 'PROP_Q5', C)))
+            M.append(('CopCR, M = 5', ('prop', r, 'PROP_Q5', C), ('prop', r, 'PROP_Q5', C)))
         return M + [('CR-GSELO', ('prop', r, 'PROP_T00', C), ('prop', r, 'PROP_T00', C)),
                     ('Lasso', ('comp', r, 'CS_LASSO', 'bic'), ('comp', r, 'CS_LASSO', 'bic')),
                     ('MPL', ('prop', r, 'LIU2026', LCRIT), ('prop', r, 'LIU2026', LCRIT))]
     if exp == 'P':
-        return [('copCR', ('gamma', r, 'PROP_TRUE', 'EBIC1.00'), ('gamma', r, 'PROP_TRUE', 'EBIC1.00')),
+        return [('CopCR', ('gamma', r, 'PROP_TRUE', 'EBIC1.00'), ('gamma', r, 'PROP_TRUE', 'EBIC1.00')),
                 ('CR-GSELO', ('gamma', r, 'PROP_T00', 'EBIC1.00'), ('gamma', r, 'PROP_T00', 'EBIC1.00')),
                 ('Lasso', ('comp', r, 'CS_LASSO', 'bic'), ('comp', r, 'CS_LASSO', 'bic'))]
     return []
@@ -246,7 +257,7 @@ def compute():
                 ise_rows.append(dict(sid=sc.sid, exp=sc.exp, n=sc.n, p=p, signal=sc.signal, tau=sc.tau,
                                      method=lab, **ise_of(isrc[0], isrc[1], isrc[2], sc.sid, isrc[3])))
             # estimation of the active coefficients from the refits with Wald SEs
-            if src[0] == 'liu' and lab in ('copCR', 'CR-GSELO', 'Oracle'):
+            if src[0] == 'liu' and lab in ('CopCR', 'CR-GSELO', 'Oracle'):
                 B = coefs(sc.signal, p)
                 ok = d.groupby('rep').status.apply(lambda s: (s == 'ok').all() and len(s) == 3)
                 dd = d[d.rep.isin(ok.index[ok.values])]
@@ -273,9 +284,9 @@ def compute():
 
 
 if TABLES_ONLY:
-    SEL = pd.read_csv(os.path.join(out, 'metrics_selection.csv'))
-    ISE = pd.read_csv(os.path.join(out, 'metrics_ise.csv'))
-    EST = pd.read_csv(os.path.join(out, 'metrics_estimation.csv'))
+    SEL = current_labels(pd.read_csv(os.path.join(out, 'metrics_selection.csv')))
+    ISE = current_labels(pd.read_csv(os.path.join(out, 'metrics_ise.csv')))
+    EST = current_labels(pd.read_csv(os.path.join(out, 'metrics_estimation.csv')))
 else:
     SEL, ISE, EST = compute()
 
@@ -317,7 +328,7 @@ def part_cells(x_ev, x_d, mse=True, sel=True):
 
 
 def tab_sel(signal, tau, ns=(400, 600), ps=(10, 40), suffix='', joint=False):
-    meths = ['Full', 'Lasso', 'MPL', 'CR-GSELO', 'copCR', 'Oracle']
+    meths = ['Full', 'Lasso', 'MPL', 'CR-GSELO', 'CopCR', 'Oracle']
     jc, jh, jr = ('cr', r' & & Joint', r' & & ') if joint else ('', '', '')
     L = [r'\begin{tabular}{llrrrrrcrrrrr' + jc + '}', r'\toprule',
          r' & & \multicolumn{5}{c}{Event part} & & \multicolumn{5}{c}{Dropout part}' + jr + r'\\',
@@ -345,7 +356,7 @@ def tab_sel(signal, tau, ns=(400, 600), ps=(10, 40), suffix='', joint=False):
 
 
 def tab_ise(signal='moderate', ns=(400, 600), ps=(10, 40), taus=(0.2, 0.5), suffix=''):
-    meths = ['Lasso', 'MPL', 'CR-GSELO', 'copCR']
+    meths = ['Lasso', 'MPL', 'CR-GSELO', 'CopCR']
     k = len(taus)
     cols = 'll' + 'crr' * k
     head = ' & ' + ''.join(r' & & \multicolumn{2}{c}{$\tau_0=' + f'{t:g}' + r'$}' for t in taus) + r'\\'
@@ -369,7 +380,7 @@ def tab_ise(signal='moderate', ns=(400, 600), ps=(10, 40), taus=(0.2, 0.5), suff
 
 def tab_est(signal='moderate', tau=0.5, ns=(400, 600), ps=(10, 40), margins=('dropout',), name='tab_est_dropout.tex',
             selrate=False):
-    meths = ['copCR', 'CR-GSELO', 'Oracle']
+    meths = ['CopCR', 'CR-GSELO', 'Oracle']
     names = {('event1', 1): r'$\beta_{11}$', ('event1', 2): r'$\beta_{12}$', ('event1', 5): r'$\beta_{15}$',
              ('event2', 1): r'$\beta_{21}$', ('event2', 3): r'$\beta_{23}$', ('event2', 6): r'$\beta_{26}$',
              ('dropout', 2): r'$\beta_{C2}$', ('dropout', 4): r'$\beta_{C4}$', ('dropout', 7): r'$\beta_{C7}$'}
@@ -391,7 +402,7 @@ def tab_est(signal='moderate', tau=0.5, ns=(400, 600), ps=(10, 40), margins=('dr
                         x = get(E, n=n, p=p, method=meth, var=j, margin=m)
                         cells += ([f3(x.iloc[0].Bias), f3(x.iloc[0].SE), f3(x.iloc[0].ASE), f3(x.iloc[0].CP)]
                                   if len(x) else ['--'] * 4)
-                    c0 = get(E, n=n, p=p, method='copCR', var=j, margin=m)
+                    c0 = get(E, n=n, p=p, method='CopCR', var=j, margin=m)
                     lead = [f3(c0.iloc[0].true) if len(c0) else '--'] + ([f3(c0.iloc[0].SelRate) if len(c0) else '--'] if selrate else [])
                     L.append((f'$({n},{p})$' if first else '') + f' & {names[(m, j)]} & ' + ' & '.join(lead + cells) + r'\\')
                     first = False
@@ -421,9 +432,9 @@ def tab_mech(settings, name, base=('CR-GSELO', 'Lasso', 'MPL'), mse=False):
          r'\cmidrule{4-5}\cmidrule{%d-%d}' % (5 + k, 6 + k),
          r'Setting & Method & Pcorr & Leak & Noise & FN' + mh + r' & & Pcorr & Leak & Noise & FN' + mh + r' & & Cause 1 & Cause 2\\', r'\midrule']
     for sid, lab in settings:
-        # the supplementary tables (mse=True) also give copCR with the data-generating copula family
-        meths = ['copCR'] + (['copCR, M = 5'] if sid == 'S07' else []) + \
-            (['copCR, true family'] if mse else []) + list(base)
+        # the supplementary tables (mse=True) also give CopCR with the data-generating copula family
+        meths = ['CopCR'] + (['CopCR, M = 5'] if sid == 'S07' else []) + \
+            (['CopCR, true family'] if mse else []) + list(base)
         first = True
         for meth in meths:
             x = SEL[(SEL.sid == sid) & (SEL.method == meth)]
@@ -443,7 +454,7 @@ def tab_mech(settings, name, base=('CR-GSELO', 'Lasso', 'MPL'), mse=False):
 
 
 def tab_largep(tau=0.5, ns=(400, 600), ps=(100, 200), suffix='', joint=False):
-    meths = ['Lasso', 'CR-GSELO', 'copCR']
+    meths = ['Lasso', 'CR-GSELO', 'CopCR']
     jc, jh, jr = ('cr', r' & & Joint', r' & & ') if joint else ('', '', '')
     L = [r'\begin{tabular}{lllrrrrrcrrrrrcr' + jc + '}', r'\toprule',
          r' & & & \multicolumn{5}{c}{Event part} & & \multicolumn{5}{c}{Dropout part} & & ' + jr + r'\\',

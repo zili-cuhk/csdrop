@@ -6,7 +6,7 @@ Code for the paper
 
 The proposed method fits cause-specific Cox models for the competing events and a Cox model for dropout, links the first-event time and the dropout time by a survival copula, and treats administrative censoring as a separate, independent censoring mechanism. Covariates are selected separately for each margin with the Gaussian seamless-L0 (GSELO) penalty. The method is then run over a sensitivity set of Kendall's τ values, and it reports robust supports, possible supports, and bounds on the cumulative incidence functions (CIFs).
 
-The repository contains the estimator, the code for all simulation studies (Experiments A to H and the larger-dimension cells P01–P24), the lung adenocarcinoma (TCGA-LUAD) analysis, and the scripts that produce the figures and tables of the paper and the Web Appendix. In the paper the proposed method is called copCR, and the same method under the independence copula is called CR-GSELO.
+The repository contains the estimator, the code for all simulation studies (Experiments A to H and the larger-dimension cells P01–P24), the lung adenocarcinoma (TCGA-LUAD) analysis, and the scripts that produce the figures and tables of the paper and the Web Appendix. In the paper the proposed method is called CopCR, and the same method under the independence copula is called CR-GSELO.
 
 ## Requirements
 
@@ -33,6 +33,7 @@ analysis/          summaries of the simulation output
 tables/            LaTeX tables of the paper and the Web Appendix
 figures/           figures of the paper and the Web Appendix
 lsf/               cluster job scripts (lsf/rerun/ for the simulation studies)
+timing/            computing time of all methods on one computer (Web Appendix D.5)
 scenarios.csv      simulation scenarios with the calibrated dropout and administrative constants
 fit_plan.csv       which fits are run for each experiment
 ```
@@ -128,6 +129,18 @@ for s in strong moderate; do for m in 1 2 4 8; do for mode in cov nocov; do
 python3 ../../pseudotrue/info_tau.py table info            # Web Table of the profile curvature (Proposition 1)
 ```
 
+### Computing time
+
+`timing/run_timing.sh` times every method on one computer. It uses the first replicates of the scenarios A15 and A21 (n = 600, moderate signal, Frank copula with tau0 = 0.5, and p = 10 or 40), which are the same data sets as in the main simulation. The script generates the data, runs the two lasso comparators in R, runs CopCR, CR-GSELO, MPL, Full, Oracle, and CopCR over the association grid in MATLAB with one computational thread, and summarizes the times. It also checks that the selected supports equal those of the main runs (`timing/cluster_supports.csv`).
+
+```bash
+cd timing
+REPS=20 bash run_timing.sh            # the Web Table of Web Appendix D.5
+REPS=20 bsub < timing_seadragon.lsf   # the same as one LSF job on one core, as reported
+```
+
+The reported times (`timing/results_20reps.csv`) come from the LSF job on one core of an Intel Xeon Gold 6132 processor (`timing/results_20reps_machine.txt`). The selected supports agreed with the main runs for all 40 data sets.
+
 ### Figures and tables
 
 The scripts in `figures/` and `tables/` read the summaries from `results/` (or from the directory in the environment variable `CSDROP_RESULTS`) and write to `output/figures/` and `output/tables/`.
@@ -136,9 +149,10 @@ The scripts in `figures/` and `tables/` read the summaries from `results/` (or f
 |---|---|
 | `analysis/agg_metrics.py` | Tables 1 to 4 and the Web Tables of the variable selection in Experiments A and B and the larger dimension (in `results/summary/metrics/`) |
 | `tables/build_est.py` | Web Tables of the coefficient estimation in Experiment A and the larger dimension |
-| `tables/build_extra.py` | Web Tables of the additional comparators in Experiment A (copCR treating administrative censoring as dropout, lasso with BIC or cross-validation, Fine–Gray lasso) |
+| `tables/build_extra.py` | Web Tables of the additional comparators in Experiment A (CopCR treating administrative censoring as dropout, lasso with BIC or cross-validation, Fine–Gray lasso) |
 | `tables/build_sens.py` | Web Tables of Experiments C to H and of the profile curvature |
 | `tables/build_tuning.py` | Web Tables of the tuning pilot and of the EBIC coefficient |
+| `timing/run_timing.sh` | Web Table of the computing time (Web Appendix D.5) |
 | `figures/fig_sens.py` | Figure 1 |
 | `figures/fig_tcga.py` | Figure 2 |
 | `figures/fig_leak_supp.py` | Web Figure of the support leakage |

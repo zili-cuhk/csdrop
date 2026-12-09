@@ -14,6 +14,16 @@ ROOT = _pl.Path(__file__).resolve().parents[1]
 RES = _pl.Path(os.environ.get('CSDROP_RESULTS', ROOT / 'results'))
 OUT = ROOT / 'output' / 'tables'; OUT.mkdir(parents=True, exist_ok=True)
 
+# Method labels written by earlier versions of the aggregation scripts.
+OLD_LABELS = {r'^(copHCR|copCR)\b': 'CopCR', r'^HDCR\b': 'CR-GSELO', r'^LWWS\b': 'MPL'}
+
+
+def current_labels(df):
+    """Rename the method labels of summaries written by earlier versions of the code."""
+    if 'method' in df.columns:
+        df['method'] = df['method'].replace(regex=OLD_LABELS)
+    return df
+
 
 def write(name, lines):
     (OUT / name).write_text('\n'.join(lines) + '\n')
@@ -35,10 +45,10 @@ def pilot():
          r'pilot used replications 1001 to 1100, which are not used elsewhere, of the six scenarios with $n=600$ and '
          r'$\tau_0=0.5$ ($p=10$), or $\tau_0\in\{0.2,0.5\}$ ($p=40$), under both signal strengths, so each entry with '
          f'$p=10$ is based on {n10} replications and each entry with $p=40$ on {n40}. '
-         r'$\gamma_{\mathrm{CC}}=1-\log n/\{2\log(3p)\}$ is the coefficient of \citet{chen2008}. copCR was fitted at the '
+         r'$\gamma_{\mathrm{CC}}=1-\log n/\{2\log(3p)\}$ is the coefficient of \citet{chen2008}. CopCR was fitted at the '
          r'true association.}\label{tab:supp-pilot}',
          r'\begin{adjustbox}{max width=\linewidth}', r'\begin{tabular}{llrrrrrrcrrrrrr}', r'\toprule',
-         r' & & \multicolumn{6}{c}{copCR} & & \multicolumn{6}{c}{CR-GSELO}\\', r'\cmidrule(lr){3-8}\cmidrule(lr){10-15}',
+         r' & & \multicolumn{6}{c}{CopCR} & & \multicolumn{6}{c}{CR-GSELO}\\', r'\cmidrule(lr){3-8}\cmidrule(lr){10-15}',
          r' & & \multicolumn{3}{c}{$p=10$} & \multicolumn{3}{c}{$p=40$} & & \multicolumn{3}{c}{$p=10$} & \multicolumn{3}{c}{$p=40$}\\',
          r'\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){10-12}\cmidrule(lr){13-15}',
          r'Grid & $\gamma_E$ & Pcorr & FP & FN & Pcorr & FP & FN & & Pcorr & FP & FN & Pcorr & FP & FN\\', r'\midrule']
@@ -63,8 +73,8 @@ def gamma_comparison():
         print('skipped tab_tuning_summary.tex (run analysis/agg_metrics.py with --crit=BIC, EBIC0.25 and EBIC0.50)'); return
     rows = []
     for d, lab in CR:
-        S = pd.read_csv(RES / 'summary' / d / 'metrics_selection.csv')
-        S = S[(S.exp == 'A') & S.n.isin([400, 600]) & (S.margin == 'joint') & S.method.isin(['copCR', 'CR-GSELO'])].copy()
+        S = current_labels(pd.read_csv(RES / 'summary' / d / 'metrics_selection.csv'))
+        S = S[(S.exp == 'A') & S.n.isin([400, 600]) & (S.margin == 'joint') & S.method.isin(['CopCR', 'CR-GSELO'])].copy()
         S['crit'] = lab; rows.append(S)
     g = pd.concat(rows).groupby(['signal', 'p', 'method', 'crit'])[['Pcorr', 'FP', 'FN', 'MSE']].mean()
     head = ' & & & ' + ' & & '.join(r'\multicolumn{4}{c}{%s}' % (r'$\gamma_E=0$ (BIC)' if lab.startswith('0 ') else
@@ -84,7 +94,7 @@ def gamma_comparison():
         for p in (10, 40):
             if not first: L.append(r'\addlinespace')
             first = False
-            for k, m in enumerate(('CR-GSELO', 'copCR')):
+            for k, m in enumerate(('CR-GSELO', 'CopCR')):
                 cells = []
                 for _, lab in CR:
                     r = g.loc[(sig, p, m, lab)]

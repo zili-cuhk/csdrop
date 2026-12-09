@@ -1,6 +1,6 @@
 """Pseudo-true parameters for the cells V01-V02 (Frank tau0 = 0.5, moderate signals, with
 dropout hazard multiplied by exp(delta) when the first event is of type 1), from samples of
-40,000 observations. Fits at tau = 0.5 (the target of copCR) and tau = 0 (the target of CR-GSELO).
+40,000 observations. Fits at tau = 0.5 (the target of CopCR) and tau = 0 (the target of CR-GSELO).
 Writes expV_targets.json and prints S_eta (|x| > 0.05) by margin.
 """
 import json, os, sys

@@ -1,0 +1,7 @@
+Computing-time study reported in Web Appendix D.5
+one LSF job (timing/timing_seadragon.lsf with REPS=20), 2026-12-09
+cpu: Intel(R) Xeon(R) Gold 6132 CPU @ 2.60GHz, one core
+MATLAB 25.2.0.2998904 (R2025b), computational threads 1
+R 4.4.3, glmnet 5.1, survival 3.8.12
+replicates 1-20 of A15 and A21
+selected supports equal to those of the main runs in 120 of 120 comparisons for each of CS_LASSO, LIU2026, PROP_T00, and PROP_T05

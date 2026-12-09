@@ -7,7 +7,7 @@
 ##            (Chen and Chen, 2008)
 ##   delta    0 (minimum EBIC) or 2 (smallest support within 2 of the minimum EBIC)
 ## The current algorithm is grid default, 2 starts, gamma_E 0.25, delta 0. For every rule the
-## output gives, by number of covariates and fit (copCR at the true tau, CR-GSELO at tau = 0),
+## output gives, by number of covariates and fit (CopCR at the true tau, CR-GSELO at tau = 0),
 ## the proportions of replications with correct event, dropout and joint supports and the
 ## average numbers of false positives and false negatives over the three margins.
 ## Usage: Rscript R/pilot_eval.R      Output: results/pilot/pilot_summary.csv
@@ -72,7 +72,7 @@ cat(sprintf("4 instead of 2 starts changes the joint correctness in %d of %d fit
 
 show <- function(fit) {
   cat(sprintf("\n== %s: joint Pcorr (event Pcorr, FP, FN); rows are rules, columns p\n",
-              if (fit == "cop") "copCR (true tau)" else "CR-GSELO (tau = 0)"))
+              if (fit == "cop") "CopCR (true tau)" else "CR-GSELO (tau = 0)"))
   B <- A[A$fit == fit, ]
   ps <- sort(unique(B$p))
   key <- unique(B[, c("grid", "starts", "gamma", "delta")])

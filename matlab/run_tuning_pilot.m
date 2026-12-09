@@ -1,7 +1,7 @@
 function run_tuning_pilot(task, varargin)
 %RUN_TUNING_PILOT Pilot study of the tuning of Algorithm 1 on replications that the
 %formal simulation does not use (replications 1001-1100 by default, so other seeds).
-%For each replication it fits copCR (true copula and tau) and CR-GSELO (tau = 0) with the
+%For each replication it fits CopCR (true copula and tau) and CR-GSELO (tau = 0) with the
 %sparsity grid extended to gamma_P = 0.5, once with 2 and once with 4 starts per
 %penalized fit, and writes every retained candidate (gamma_P, theta) with its supports,
 %size and refit log-likelihood to results/pilot/pilot_<sid>_<first rep>.csv. The

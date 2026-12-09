@@ -6,7 +6,7 @@ function run_liu_fits(task, varargin)
 %   For each Experiment A dataset four fits are computed, all with Wald
 %   standard errors from csm_wald:
 %     FULL    unpenalized joint MLE at the true tau with all p covariates (Full)
-%     PROP    proposed method (copCR) at the true tau, support selected with the
+%     PROP    proposed method (CopCR) at the true tau, support selected with the
 %             EBIC criterion 'crit', refitted
 %     WI      the same procedure at tau = 0 (CR-GSELO)
 %     ORACLE  unpenalized joint MLE at the true tau on the true support (Oracle)

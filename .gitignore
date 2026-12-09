@@ -18,3 +18,12 @@ __pycache__/
 /smoke/
 /smoke_leak/
 /rerun_*.tgz
+
+# computing-time study (timing/run_timing.sh)
+/timing/work/
+/timing/machine_info.txt
+/timing/timing_summary.txt
+/timing/timing_summary.csv
+/timing/timing_local_results.*
+/timing/timing_local.*.out
+/timing/timing_local.*.err

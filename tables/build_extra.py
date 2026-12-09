@@ -1,6 +1,6 @@
 """Web Tables of the baseline scenarios with additional comparators: margin-specific Pcorr (event 1,
-event 2, dropout) and the CIF error of copCR, CR-GSELO, copCR treating administrative censoring as
-dropout (copCR*), and the cause-specific lasso tuned by BIC, CV-min or CV-1se, together with the
+event 2, dropout) and the CIF error of CopCR, CR-GSELO, CopCR treating administrative censoring as
+dropout (CopCR*), and the cause-specific lasso tuned by BIC, CV-min or CV-1se, together with the
 CIF error of the Fine--Gray lasso. Each entry averages the eight scenario means (n in {400, 600},
 p in {10, 40}, two signal levels) at one value of tau0.
 
@@ -42,9 +42,9 @@ def tf(tau):
 
 def methods(tau):
     """label, (subdirectory, fit, criterion), has a dropout margin"""
-    return [('copCR', ('prop', tf(tau), CRIT), True),
+    return [('CopCR', ('prop', tf(tau), CRIT), True),
             ('CR-GSELO ($\\tau=0$)', ('prop', 'PROP_T00', CRIT), True),
-            ('copCR$^\\ast$', ('prop', 'PROP_LUMP', CRIT), True),
+            ('CopCR$^\\ast$', ('prop', 'PROP_LUMP', CRIT), True),
             ('Cause-specific lasso, BIC', ('comp', 'CS_LASSO', 'bic'), True),
             ('Cause-specific lasso, CV-min', ('comp', 'CS_LASSO', 'cv_min'), True),
             ('Cause-specific lasso, CV-1se', ('comp', 'CS_LASSO', 'cv_1se'), True),
