@@ -1,4 +1,4 @@
-"""Figure: cohort-averaged CIFs in the lung adenocarcinoma analysis, with the Aalen-Johansen estimate."""
+"""Figure: population-averaged CIFs in the lung adenocarcinoma analysis, with the Aalen-Johansen estimate."""
 import os as _os, pathlib as _pl
 ROOT = _pl.Path(__file__).resolve().parents[1]
 RES = _pl.Path(_os.environ.get('CSDROP_RESULTS', ROOT / 'results'))
@@ -34,7 +34,7 @@ for k in range(2):
     a.set_title(titles[k], fontsize=8.5); a.set_xlabel('Months'); a.set_xlim(0, 50); a.set_xticks([0, 12, 24, 36, 48])
     a.set_ylim(0, 0.52 if k == 0 else 0.23)
     a.grid(color='0.92', lw=0.5); a.spines[['top', 'right']].set_visible(False)
-ax[0].set_ylabel('Cohort-averaged CIF')
+ax[0].set_ylabel('Population-averaged CIF')
 from matplotlib.lines import Line2D
 h = [Patch(color='#9ecae1', label=r'Frank, $\tau\in[-0.3,0.5]$'), Line2D([], [], color='#08519c', lw=1.3, label=r'Frank, $\tau=0.2$'),
      Line2D([], [], color='0.35', lw=0.8, label='Aalen\u2013Johansen'),

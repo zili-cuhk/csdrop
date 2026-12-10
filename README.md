@@ -180,6 +180,7 @@ python3 censor_compare.py              # dropout versus administrative censoring
 python3 misclass_path.py none 0 1      # original classification, reference for the next two lines
 python3 misclass_path.py sym10 1 101   # reassigned censoring types, one of the five settings in the script
 python3 misclass_an.py                 # misclassification sensitivity (Web Appendix E)
+python3 tcga_prof.py                   # profile log-likelihood of Kendall's tau (Section 6.2 and Web Appendix E)
 ```
 
 Outputs are written to `application/out/`. On seadragon, after the three cohort scripts above (`make_clinical.py`, `export_cohorts.py`, and `make_boot_idx.py`), the analyses can be submitted as LSF jobs from the repository root, with a Python virtual environment in `~/venvs/csdrop_py` that has `numpy`, `scipy`, and `pandas`:

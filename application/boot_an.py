@@ -41,7 +41,7 @@ def cn(width, s):
     return brentq(f, 0, 5)
 
 def iqr_se(A, axis=0):
-    # normalized interquartile range of the bootstrap replicates (Web Appendix S10)
+    # normalized interquartile range of the bootstrap replicates (Web Appendix B.7)
     q75, q25 = np.quantile(A, [0.75, 0.25], axis=axis)
     return (q75 - q25) / (2 * norm.ppf(0.75))
 

@@ -15,7 +15,7 @@ function S = agg_tcga_boot(varargin)
 %   Both intervals are also given with the normalized interquartile range
 %   (q75 - q25) / 1.349 of the bootstrap replicates as the standard error,
 %   which is consistent without uniform integrability of the bootstrap
-%   replicates (Web Appendix S10).
+%   replicates (Web Appendix B.7).
 %   Output columns of summary_cif_<family>.csv: cause time L U seL seU IM_lo
 %   IM_hi env_lo env_hi seL_iqr seU_iqr IMiqr_lo IMiqr_hi enviqr_lo enviqr_hi B_ok.
 ip = inputParser;
